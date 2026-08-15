@@ -25,461 +25,62 @@
         margin: 0;
         padding: 10px 15px;
     }
-    .container {
-        max-width: 98vw;
-        width: 100%;
-        margin: 0 auto;
-    }
-    header {
-        text-align: center;
-        margin-bottom: 10px;
-    }
+    .container { max-width: 98vw; width: 100%; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 10px; }
     h1 {
         background: linear-gradient(to right, #f43f5e, #fb7185, #fda4af);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
-        font-size: 1.6rem;
-        font-weight: 800;
-        margin-bottom: 2px;
-        letter-spacing: -0.5px;
+        font-size: 1.6rem; font-weight: 800; margin-bottom: 2px;
     }
-
-    /* 2단 레이아웃 (좌측 메뉴 / 우측 검색 및 결과 영역) */
-    .main-layout {
-        display: flex;
-        gap: 15px;
-        align-items: flex-start;
-        width: 100%;
-    }
-    .sidebar-left {
-        width: 220px;
-        flex-shrink: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-        position: sticky;
-        top: 10px;
-        max-height: calc(100vh - 20px);
-        overflow-y: auto;
-    }
-    .content-area {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 15px;
-    }
-
-    @media (max-width: 1200px) {
-        .main-layout {
-            flex-direction: column;
-        }
-        .sidebar-left, .content-area {
-            width: 100%;
-            position: static;
-            max-height: none;
-        }
-    }
-
-    .sidebar-box {
-        background: var(--card-bg);
-        border: 1px solid var(--border-color);
-        box-shadow: var(--shadow-3d);
-        border-radius: 12px;
-        padding: 12px;
-    }
-    .sidebar-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 8px;
-        padding-bottom: 4px;
-        border-bottom: 1px solid var(--border-color);
-    }
-    .sidebar-title {
-        font-size: 0.82rem;
-        font-weight: 700;
-        color: #f8fafc;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-    }
-    .btn-clear-history {
-        background: #1e293b;
-        border: 1px solid #334155;
-        color: #94a3b8;
-        font-size: 0.65rem;
-        cursor: pointer;
-        padding: 2px 5px;
-        border-radius: 4px;
-    }
-    .btn-clear-history:hover {
-        background: #f43f5e;
-        color: #fff;
-    }
-
-    .keyword-list {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        max-height: 200px;
-        overflow-y: auto;
-    }
-    .keyword-item {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        background: rgba(15, 23, 42, 0.6);
-        border: 1px solid var(--border-color);
-        padding: 5px 8px;
-        border-radius: 6px;
-        cursor: pointer;
-        transition: all 0.2s ease;
-    }
-    .keyword-item:hover {
-        background: rgba(244, 63, 94, 0.15);
-        border-color: var(--primary-color);
-    }
-    .keyword-text {
-        font-size: 0.78rem;
-        color: #e2e8f0;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        max-width: 140px;
-    }
-    .keyword-badge {
-        font-size: 0.65rem;
-        background: #334155;
-        color: #cbd5e1;
-        padding: 1px 4px;
-        border-radius: 8px;
-    }
-    .empty-keywords {
-        font-size: 0.75rem;
-        color: var(--text-muted);
-        text-align: center;
-        padding: 8px 0;
-    }
-
-    .btn-add-link-trigger {
-        background: #059669;
-        color: #fff;
-        border: none;
-        font-size: 0.68rem;
-        font-weight: 700;
-        cursor: pointer;
-        padding: 2px 6px;
-        border-radius: 4px;
-    }
-    .btn-add-link-trigger:hover {
-        background: #10b981;
-    }
-
-    .sns-list-container, .favorite-links-grid {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        max-height: 150px;
-        overflow-y: auto;
-    }
-
-    .custom-link-item {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        background: rgba(15, 23, 42, 0.6);
-        border: 1px solid var(--border-color);
-        padding: 5px 7px;
-        border-radius: 6px;
-    }
-    .custom-link-a {
-        color: #93c5fd;
-        text-decoration: none;
-        font-size: 0.78rem;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        display: flex;
-        align-items: center;
-        gap: 5px;
-        flex: 1;
-        min-width: 0;
-    }
-    .btn-delete-link {
-        background: #334155;
-        border: 1px solid #475569;
-        color: #fca5a5;
-        font-size: 0.65rem;
-        cursor: pointer;
-        padding: 1px 4px;
-        border-radius: 3px;
-        margin-left: 4px;
-    }
-    .link-add-form {
-        display: none;
-        flex-direction: column;
-        gap: 5px;
-        margin-top: 6px;
-        padding-top: 6px;
-        border-top: 1px solid var(--border-color);
-    }
-    .link-add-form input {
-        width: 100%;
-        height: 28px;
-        padding: 0 6px;
-        border-radius: 4px;
-        border: 1px solid #334155;
-        background-color: var(--input-bg);
-        color: #fff;
-        font-size: 0.78rem;
-        outline: none;
-    }
-    .form-btn-group {
-        display: flex;
-        gap: 4px;
-    }
-    .btn-submit-link {
-        flex: 1;
-        height: 28px;
-        background: #10b981;
-        color: white;
-        border: none;
-        border-radius: 4px;
-        font-size: 0.75rem;
-        cursor: pointer;
-    }
-    .btn-cancel-link {
-        width: 45px;
-        height: 28px;
-        background: #334155;
-        color: #cbd5e1;
-        border: none;
-        border-radius: 4px;
-        font-size: 0.72rem;
-        cursor: pointer;
-    }
-
-    /* 상단 검색 설정 박스 */
-    .config-box {
-        position: sticky;
-        top: 10px;
-        z-index: 50;
-        background: var(--card-bg);
-        padding: 12px 15px;
-        border-radius: 12px;
-        border: 1px solid var(--border-color);
-        box-shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.6);
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 10px;
-        align-items: end;
-        backdrop-filter: blur(10px);
-    }
-    .input-group {
-        display: flex;
-        flex-direction: column;
-        justify-content: flex-end;
-    }
-    .input-group label {
-        font-size: 0.75rem;
-        margin-bottom: 4px;
-        color: var(--text-muted);
-        font-weight: 600;
-        min-height: 2em;
-        display: flex;
-        align-items: flex-end;
-    }
-    .input-group input, .input-group select {
-        width: 100%;
-        box-sizing: border-box;
-        height: 34px;
-        padding: 0 8px;
-        border-radius: 6px;
-        border: 1px solid #334155;
-        background-color: var(--input-bg);
-        color: #fff;
-        font-size: 0.8rem;
-        outline: none;
-    }
-    .btn-search {
-        grid-column: 1 / -1;
-        height: 36px;
-        background: var(--primary-gradient);
-        color: white;
-        border: none;
-        border-radius: 7px;
-        font-weight: 700;
-        font-size: 0.85rem;
-        cursor: pointer;
-        box-shadow: var(--primary-shadow);
-    }
-
-    /* 검색 결과 그리드 (5열) */
-    .grid-container {
-        display: grid;
-        grid-template-columns: repeat(5, 1fr);
-        gap: 12px;
-        width: 100%;
-    }
-    @media (max-width: 1600px) {
-        .grid-container { grid-template-columns: repeat(4, 1fr); }
-    }
-    @media (max-width: 1200px) {
-        .grid-container { grid-template-columns: repeat(3, 1fr); }
-    }
-
-    .video-card {
-        background: var(--card-bg);
-        border-radius: 10px;
-        overflow: hidden;
-        display: flex;
-        flex-direction: column;
-        border: 2px solid transparent;
-        box-shadow: var(--shadow-3d);
-        transition: all 0.25s ease;
-    }
-    .video-card.is-active {
-        border-color: #f43f5e;
-        box-shadow: 0 0 15px rgba(244, 63, 94, 0.75);
-    }
-    .video-card.is-active .poster-overlay,
-    .video-card.is-active .video-top-caption {
-        display: none !important;
-    }
-
-    /* 스크롤바 완전 차단을 위한 핵심 스타일 최적화 */
-    .video-wrapper {
-        position: relative;
-        width: 100%;
-        padding-top: 75%; 
-        background-color: #000;
-        cursor: pointer;
-        overflow: hidden !important;
-    }
-    .video-wrapper video,
-    .video-wrapper iframe {
-        position: absolute;
-        top: 0; left: 0; width: 100%; height: 100%;
-        border: 0;
-        object-fit: cover !important;
-        z-index: 10;
-        overflow: hidden !important;
-    }
-    
-    /* 웹킷 기반 브라우저(Chrome, Safari 등)에서 iframe 내부 스크롤바 강제 숨김 */
-    .video-wrapper iframe::-webkit-scrollbar {
-        display: none !important;
-        width: 0 !important;
-        height: 0 !important;
-    }
-
-    .video-top-caption {
-        position: absolute;
-        top: 0; left: 0; right: 0;
-        background: linear-gradient(to bottom, rgba(15, 23, 42, 0.95), transparent);
-        color: #f8fafc;
-        font-size: 0.75rem;
-        font-weight: 600;
-        padding: 5px 8px 12px 8px;
-        z-index: 5;
-        pointer-events: none;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-    }
-    .poster-overlay {
-        position: absolute;
-        top: 0; left: 0; width: 100%; height: 100%;
-        background-size: cover;
-        background-position: center;
-        z-index: 3;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background-color: #0f172a;
-    }
-    .video-info {
-        padding: 8px;
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        flex-grow: 1;
-    }
-    .video-title-bottom {
-        font-size: 0.72rem;
-        color: #cbd5e1;
-        line-height: 1.2;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        word-break: break-all;
-        margin-bottom: 2px;
-        flex-grow: 1;
-    }
-    .video-btn-group {
-        display: flex;
-        gap: 5px;
-    }
-    .btn-affiliate {
-        flex: 1;
-        display: block;
-        text-align: center;
-        background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-        color: #fff;
-        text-decoration: none;
-        padding: 6px 4px;
-        border-radius: 5px;
-        font-weight: 700;
-        font-size: 0.7rem;
-    }
-    .btn-iine {
-        background: #334155;
-        color: #f43f5e;
-        border: 1px solid #475569;
-        border-radius: 5px;
-        font-weight: 700;
-        font-size: 0.85rem;
-        padding: 4px 10px;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-    .btn-iine:hover {
-        background: #f43f5e;
-        color: #fff;
-        border-color: #f43f5e;
-    }
-
-    #loadingIndicator {
-        text-align: center;
-        padding: 15px 0;
-        color: var(--text-muted);
-        font-size: 0.85rem;
-    }
-    .btn-load-more {
-        display: block;
-        width: 100%;
-        margin: 15px auto 10px auto;
-        padding: 8px;
-        background: #1e293b;
-        color: #e2e8f0;
-        border: 1px solid #334155;
-        border-radius: 7px;
-        font-size: 0.85rem;
-        cursor: pointer;
-    }
-    footer {
-        text-align: center;
-        margin-top: 25px;
-        font-size: 0.75rem;
-        color: var(--text-muted);
-        border-top: 1px solid #1e293b;
-        padding-top: 10px;
-    }
+    .main-layout { display: flex; gap: 15px; align-items: flex-start; width: 100%; }
+    .sidebar-left { width: 220px; flex-shrink: 0; display: flex; flex-direction: column; gap: 12px; position: sticky; top: 10px; max-height: calc(100vh - 20px); overflow-y: auto; }
+    .content-area { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 15px; }
+    @media (max-width: 1200px) { .main-layout { flex-direction: column; } .sidebar-left, .content-area { width: 100%; position: static; } }
+    .sidebar-box { background: var(--card-bg); border: 1px solid var(--border-color); box-shadow: var(--shadow-3d); border-radius: 12px; padding: 12px; }
+    .sidebar-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; padding-bottom: 4px; border-bottom: 1px solid var(--border-color); }
+    .sidebar-title { font-size: 0.82rem; font-weight: 700; color: #f8fafc; display: flex; align-items: center; gap: 6px; }
+    .btn-clear-history { background: #1e293b; border: 1px solid #334155; color: #94a3b8; font-size: 0.65rem; cursor: pointer; padding: 2px 5px; border-radius: 4px; }
+    .keyword-list { display: flex; flex-direction: column; gap: 4px; max-height: 200px; overflow-y: auto; }
+    .keyword-item { display: flex; align-items: center; justify-content: space-between; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); padding: 5px 8px; border-radius: 6px; cursor: pointer; }
+    .keyword-item:hover { background: rgba(244, 63, 94, 0.15); border-color: var(--primary-color); }
+    .keyword-text { font-size: 0.78rem; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
+    .keyword-badge { font-size: 0.65rem; background: #334155; color: #cbd5e1; padding: 1px 4px; border-radius: 8px; }
+    .empty-keywords { font-size: 0.75rem; color: var(--text-muted); text-align: center; padding: 8px 0; }
+    .btn-add-link-trigger { background: #059669; color: #fff; border: none; font-size: 0.68rem; font-weight: 700; cursor: pointer; padding: 2px 6px; border-radius: 4px; }
+    .sns-list-container, .favorite-links-grid { display: flex; flex-direction: column; gap: 4px; max-height: 150px; overflow-y: auto; }
+    .custom-link-item { display: flex; align-items: center; justify-content: space-between; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); padding: 5px 7px; border-radius: 6px; }
+    .custom-link-a { color: #93c5fd; text-decoration: none; font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 5px; flex: 1; }
+    .btn-delete-link { background: #334155; border: 1px solid #475569; color: #fca5a5; font-size: 0.65rem; cursor: pointer; padding: 1px 4px; border-radius: 3px; }
+    .link-add-form { display: none; flex-direction: column; gap: 5px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border-color); }
+    .link-add-form input { width: 100%; height: 28px; padding: 0 6px; border-radius: 4px; border: 1px solid #334155; background-color: var(--input-bg); color: #fff; font-size: 0.78rem; }
+    .form-btn-group { display: flex; gap: 4px; }
+    .btn-submit-link { flex: 1; height: 28px; background: #10b981; color: white; border: none; border-radius: 4px; font-size: 0.75rem; cursor: pointer; }
+    .btn-cancel-link { width: 45px; height: 28px; background: #334155; color: #cbd5e1; border: none; border-radius: 4px; font-size: 0.72rem; cursor: pointer; }
+    .config-box { position: sticky; top: 10px; z-index: 50; background: var(--card-bg); padding: 12px 15px; border-radius: 12px; border: 1px solid var(--border-color); box-shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.6); display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; align-items: end; }
+    .input-group { display: flex; flex-direction: column; justify-content: flex-end; }
+    .input-group label { font-size: 0.75rem; margin-bottom: 4px; color: var(--text-muted); font-weight: 600; min-height: 2em; display: flex; align-items: flex-end; }
+    .input-group input, .input-group select { width: 100%; height: 34px; padding: 0 8px; border-radius: 6px; border: 1px solid #334155; background-color: var(--input-bg); color: #fff; font-size: 0.8rem; }
+    .btn-search { grid-column: 1 / -1; height: 36px; background: var(--primary-gradient); color: white; border: none; border-radius: 7px; font-weight: 700; font-size: 0.85rem; cursor: pointer; box-shadow: var(--primary-shadow); }
+    .grid-container { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; width: 100%; }
+    @media (max-width: 1600px) { .grid-container { grid-template-columns: repeat(4, 1fr); } }
+    @media (max-width: 1200px) { .grid-container { grid-template-columns: repeat(3, 1fr); } }
+    .video-card { background: var(--card-bg); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; border: 2px solid transparent; box-shadow: var(--shadow-3d); transition: all 0.25s ease; }
+    .video-card.is-active { border-color: #f43f5e; box-shadow: 0 0 15px rgba(244, 63, 94, 0.75); }
+    .video-card.is-active .poster-overlay, .video-card.is-active .video-top-caption { display: none !important; }
+    .video-wrapper { position: relative; width: 100%; padding-top: 75%; background-color: #000; cursor: pointer; overflow: hidden !important; }
+    .video-wrapper video, .video-wrapper iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; object-fit: cover !important; z-index: 10; }
+    .video-top-caption { position: absolute; top: 0; left: 0; right: 0; background: linear-gradient(to bottom, rgba(15, 23, 42, 0.95), transparent); color: #f8fafc; font-size: 0.75rem; font-weight: 600; padding: 5px 8px 12px 8px; z-index: 5; pointer-events: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .poster-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-size: cover; background-position: center; z-index: 3; display: flex; align-items: center; justify-content: center; background-color: #0f172a; }
+    .video-info { padding: 8px; display: flex; flex-direction: column; gap: 6px; flex-grow: 1; }
+    .video-title-bottom { font-size: 0.72rem; color: #cbd5e1; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-all; flex-grow: 1; }
+    .video-btn-group { display: flex; gap: 5px; }
+    .btn-affiliate { flex: 1; display: block; text-align: center; background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); color: #fff; text-decoration: none; padding: 6px 4px; border-radius: 5px; font-weight: 700; font-size: 0.7rem; }
+    .btn-iine { background: #334155; color: #f43f5e; border: 1px solid #475569; border-radius: 5px; font-weight: 700; font-size: 0.85rem; padding: 4px 10px; cursor: pointer; }
+    .btn-iine:hover { background: #f43f5e; color: #fff; }
+    #loadingIndicator { text-align: center; padding: 15px 0; color: var(--text-muted); font-size: 0.85rem; }
+    .btn-load-more { display: block; width: 100%; margin: 15px auto 10px auto; padding: 8px; background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 7px; font-size: 0.85rem; cursor: pointer; }
+    footer { text-align: center; margin-top: 25px; font-size: 0.75rem; color: var(--text-muted); border-top: 1px solid #1e293b; padding-top: 10px; }
 </style>
 </head>
 <body>
@@ -541,21 +142,12 @@
             </div>
         </aside>
 
-        <!-- 2열: 검색 설정 및 5열 비디오 그리드 -->
+        <!-- 2열: 검색 설정 및 비디오 그리드 -->
         <main class="content-area">
             <div class="config-box">
                 <div class="input-group">
                     <label>API ID</label>
                     <input type="text" id="apiId" value="Xz74KZgH7Jw2vAwLXdPE">
-                </div>
-                <div class="input-group">
-                    <label>成果反映 アフィリエイトID</label>
-                    <select id="clickAffId">
-                        <option value="aiko1595-001" selected>aiko1595-001 (女装子の足)</option>
-                        <option value="aiko1595-002">aiko1595-002 (女装子アイ)</option>
-                        <option value="aiko1595-003">aiko1595-003 (カスタマイズ女装子アイ)</option>
-                        <option value="aiko1595-004">aiko1595-004 (パンスト女装子アイ)</option>
-                    </select>
                 </div>
                 <div class="input-group">
                     <label>並び順 (ソート)</label>
@@ -806,7 +398,7 @@ function loadMoreVideos() {
     loadingDiv.textContent = "読み込み中...";
     btnMore.style.display = "none";
 
-    var callbackName = "handleVideoResponse_" + currentOffset;
+    var callbackName = "handleVideoResponse_" + currentOffset + "_" + Date.now();
     var url = "https://api.dmm.com/affiliate/v3/ItemList?api_id=" + encodeURIComponent(apiId) +
               "&affiliate_id=" + encodeURIComponent(API_REQ_AFF_ID) +
               "&site=FANZA&service=digital&floor=videoa&hits=" + hitsPerPage +
@@ -818,20 +410,24 @@ function loadMoreVideos() {
         loadingDiv.textContent = "";
         renderItems(data);
         delete window[callbackName];
+        var scriptEl = document.getElementById(callbackName);
+        if (scriptEl) scriptEl.remove();
     };
 
     var script = document.createElement("script");
+    script.id = callbackName;
     script.src = url;
     script.onerror = function() {
         isLoading = false;
         loadingDiv.textContent = "データの取得に失敗しました。";
+        delete window[callbackName];
+        script.remove();
     };
     document.body.appendChild(script);
 }
 
 function renderItems(data) {
     var grid = document.getElementById("videoGrid");
-    var clickAffId = document.getElementById("clickAffId").value.trim();
     var btnMore = document.getElementById("btnLoadMore");
 
     if (!data.result || !data.result.items || data.result.items.length === 0) {
@@ -851,7 +447,7 @@ function renderItems(data) {
 
         var contentId = item.content_id || item.product_id || "";
         var targetLandingUrl = item.URL || ("https://www.dmm.co.jp/digital/videoa/-/detail/=/cid=" + contentId + "/");
-        var finalAffLink = "https://al.fanza.co.jp/?lurl=" + encodeURIComponent(targetLandingUrl) + "&af_id=" + encodeURIComponent(clickAffId) + "&ch=link_tool";
+        var finalAffLink = "https://al.fanza.co.jp/?lurl=" + encodeURIComponent(targetLandingUrl) + "&af_id=" + encodeURIComponent(API_REQ_AFF_ID) + "&ch=link_tool";
 
         var highlightPoster = (item.imageURL && item.imageURL.large) ? item.imageURL.large : "";
         if (item.sampleImageURL && item.sampleImageURL.sample_l && item.sampleImageURL.sample_l.image) {
