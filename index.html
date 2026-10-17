@@ -1,601 +1,1483 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ko" class="light">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FANZA / DMM API サンプル動画ビューアー</title>
-<style>
-    :root {
-        --primary-color: #f43f5e;
-        --primary-gradient: linear-gradient(135deg, #fb7185 0%, #e11d48 100%);
-        --primary-shadow: 0 4px 14px 0 rgba(225, 29, 72, 0.45);
-        --bg-color: #0b1120;
-        --card-bg: linear-gradient(145deg, #1e293b, #111827);
-        --input-bg: #090e17;
-        --text-color: #f8fafc;
-        --text-muted: #94a3b8;
-        --border-color: rgba(255, 255, 255, 0.08);
-        --shadow-3d: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5), inset 0 1px 1px 0 rgba(255, 255, 255, 0.1);
-    }
-    * { box-sizing: border-box; }
-    body {
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
-        background-color: var(--bg-color);
-        color: var(--text-color);
-        margin: 0;
-        padding: 10px 15px;
-    }
-    .container { max-width: 98vw; width: 100%; margin: 0 auto; }
-    header { text-align: center; margin-bottom: 10px; }
-    h1 {
-        background: linear-gradient(to right, #f43f5e, #fb7185, #fda4af);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        font-size: 1.6rem; font-weight: 800; margin-bottom: 2px;
-    }
-    .main-layout { display: flex; gap: 15px; align-items: flex-start; width: 100%; }
-    .sidebar-left { width: 220px; flex-shrink: 0; display: flex; flex-direction: column; gap: 12px; position: sticky; top: 10px; max-height: calc(100vh - 20px); overflow-y: auto; }
-    .content-area { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 15px; }
-    @media (max-width: 1200px) { .main-layout { flex-direction: column; } .sidebar-left, .content-area { width: 100%; position: static; } }
-    .sidebar-box { background: var(--card-bg); border: 1px solid var(--border-color); box-shadow: var(--shadow-3d); border-radius: 12px; padding: 12px; }
-    .sidebar-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; padding-bottom: 4px; border-bottom: 1px solid var(--border-color); }
-    .sidebar-title { font-size: 0.82rem; font-weight: 700; color: #f8fafc; display: flex; align-items: center; gap: 6px; }
-    .btn-clear-history { background: #1e293b; border: 1px solid #334155; color: #94a3b8; font-size: 0.65rem; cursor: pointer; padding: 2px 5px; border-radius: 4px; }
-    .keyword-list { display: flex; flex-direction: column; gap: 4px; max-height: 200px; overflow-y: auto; }
-    .keyword-item { display: flex; align-items: center; justify-content: space-between; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); padding: 5px 8px; border-radius: 6px; cursor: pointer; }
-    .keyword-item:hover { background: rgba(244, 63, 94, 0.15); border-color: var(--primary-color); }
-    .keyword-text { font-size: 0.78rem; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
-    .keyword-badge { font-size: 0.65rem; background: #334155; color: #cbd5e1; padding: 1px 4px; border-radius: 8px; }
-    .empty-keywords { font-size: 0.75rem; color: var(--text-muted); text-align: center; padding: 8px 0; }
-    .btn-add-link-trigger { background: #059669; color: #fff; border: none; font-size: 0.68rem; font-weight: 700; cursor: pointer; padding: 2px 6px; border-radius: 4px; }
-    .sns-list-container, .favorite-links-grid { display: flex; flex-direction: column; gap: 4px; max-height: 150px; overflow-y: auto; }
-    .custom-link-item { display: flex; align-items: center; justify-content: space-between; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); padding: 5px 7px; border-radius: 6px; }
-    .custom-link-a { color: #93c5fd; text-decoration: none; font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 5px; flex: 1; }
-    .btn-delete-link { background: #334155; border: 1px solid #475569; color: #fca5a5; font-size: 0.65rem; cursor: pointer; padding: 1px 4px; border-radius: 3px; }
-    .link-add-form { display: none; flex-direction: column; gap: 5px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border-color); }
-    .link-add-form input { width: 100%; height: 28px; padding: 0 6px; border-radius: 4px; border: 1px solid #334155; background-color: var(--input-bg); color: #fff; font-size: 0.78rem; }
-    .form-btn-group { display: flex; gap: 4px; }
-    .btn-submit-link { flex: 1; height: 28px; background: #10b981; color: white; border: none; border-radius: 4px; font-size: 0.75rem; cursor: pointer; }
-    .btn-cancel-link { width: 45px; height: 28px; background: #334155; color: #cbd5e1; border: none; border-radius: 4px; font-size: 0.72rem; cursor: pointer; }
-    .config-box { position: sticky; top: 10px; z-index: 50; background: var(--card-bg); padding: 12px 15px; border-radius: 12px; border: 1px solid var(--border-color); box-shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.6); display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; align-items: end; }
-    .input-group { display: flex; flex-direction: column; justify-content: flex-end; }
-    .input-group label { font-size: 0.75rem; margin-bottom: 4px; color: var(--text-muted); font-weight: 600; min-height: 2em; display: flex; align-items: flex-end; }
-    .input-group input, .input-group select { width: 100%; height: 34px; padding: 0 8px; border-radius: 6px; border: 1px solid #334155; background-color: var(--input-bg); color: #fff; font-size: 0.8rem; }
-    .btn-search { grid-column: 1 / -1; height: 36px; background: var(--primary-gradient); color: white; border: none; border-radius: 7px; font-weight: 700; font-size: 0.85rem; cursor: pointer; box-shadow: var(--primary-shadow); }
-    .grid-container { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; width: 100%; }
-    @media (max-width: 1600px) { .grid-container { grid-template-columns: repeat(4, 1fr); } }
-    @media (max-width: 1200px) { .grid-container { grid-template-columns: repeat(3, 1fr); } }
-    .video-card { background: var(--card-bg); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; border: 2px solid transparent; box-shadow: var(--shadow-3d); transition: all 0.25s ease; }
-    .video-card.is-active { border-color: #f43f5e; box-shadow: 0 0 15px rgba(244, 63, 94, 0.75); }
-    .video-card.is-active .poster-overlay, .video-card.is-active .video-top-caption { display: none !important; }
-    .video-wrapper { position: relative; width: 100%; padding-top: 75%; background-color: #000; cursor: pointer; overflow: hidden !important; }
-    .video-wrapper video, .video-wrapper iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; object-fit: cover !important; z-index: 10; }
-    .video-top-caption { position: absolute; top: 0; left: 0; right: 0; background: linear-gradient(to bottom, rgba(15, 23, 42, 0.95), transparent); color: #f8fafc; font-size: 0.75rem; font-weight: 600; padding: 5px 8px 12px 8px; z-index: 5; pointer-events: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .poster-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-size: cover; background-position: center; z-index: 3; display: flex; align-items: center; justify-content: center; background-color: #0f172a; }
-    .video-info { padding: 8px; display: flex; flex-direction: column; gap: 6px; flex-grow: 1; }
-    .video-title-bottom { font-size: 0.72rem; color: #cbd5e1; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-all; flex-grow: 1; }
-    .video-btn-group { display: flex; gap: 5px; }
-    .btn-affiliate { flex: 1; display: block; text-align: center; background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); color: #fff; text-decoration: none; padding: 6px 4px; border-radius: 5px; font-weight: 700; font-size: 0.7rem; }
-    .btn-iine { background: #334155; color: #f43f5e; border: 1px solid #475569; border-radius: 5px; font-weight: 700; font-size: 0.85rem; padding: 4px 10px; cursor: pointer; }
-    .btn-iine:hover { background: #f43f5e; color: #fff; }
-    #loadingIndicator { text-align: center; padding: 15px 0; color: var(--text-muted); font-size: 0.85rem; }
-    .btn-load-more { display: block; width: 100%; margin: 15px auto 10px auto; padding: 8px; background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 7px; font-size: 0.85rem; cursor: pointer; }
-    footer { text-align: center; margin-top: 25px; font-size: 0.75rem; color: var(--text-muted); border-top: 1px solid #1e293b; padding-top: 10px; }
-</style>
-</head>
-<body>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>스마트 해피홈 시스템 3D</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        clay: {
+                            bg: '#f0f4f9',
+                            darkBg: '#121624',
+                            cardDark: '#1c2237'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;700;900&display=swap');
+        
+        * {
+            box-sizing: border-box;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            user-select: none;
+        }
 
-<div class="container">
-    <header>
-        <h1>FANZA / DMM API サンプル動画ビューアー</h1>
+        /* 3D Claymorphism & Soft 3D Pastel Shadows */
+        .clay-card {
+            border-radius: 24px;
+            background: #ffffff;
+            box-shadow: 12px 12px 24px #d1d9e6, -12px -12px 24px #ffffff, inset 2px 2px 4px rgba(255,255,255,0.8);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+            border: 2px solid rgba(255, 255, 255, 0.8);
+        }
+
+        .dark .clay-card {
+            background: #1c2237;
+            box-shadow: 8px 8px 20px #0a0d17, -6px -6px 16px #28314e, inset 1px 1px 2px rgba(255,255,255,0.1);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .clay-btn {
+            border-radius: 16px;
+            box-shadow: 5px 5px 10px #c5cedc, -5px -5px 10px #ffffff, inset 1px 1px 2px rgba(255,255,255,0.9);
+            transition: all 0.2s ease;
+            transform: translateY(0);
+        }
+
+        .clay-btn:active {
+            box-shadow: inset 4px 4px 8px #c5cedc, inset -4px -4px 8px #ffffff;
+            transform: translateY(2px);
+        }
+
+        .dark .clay-btn {
+            box-shadow: 4px 4px 10px #0b0e18, -4px -4px 10px #242c46, inset 1px 1px 1px rgba(255,255,255,0.1);
+        }
+
+        .dark .clay-btn:active {
+            box-shadow: inset 3px 3px 6px #0b0e18, inset -3px -3px 6px #242c46;
+        }
+
+        /* Pastel Visual Themes for Spaces */
+        .card-entrance { background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%); }
+        .card-living   { background: linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%); }
+        .card-kitchen  { background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%); }
+        .card-bathroom { background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); }
+        .card-closet   { background: linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%); }
+        .card-veranda  { background: linear-gradient(135deg, #ffedd5 0%, #fed7aa 100%); }
+
+        .dark .card-entrance { background: linear-gradient(135deg, #0369a1 0%, #0c4a6e 100%); }
+        .dark .card-living   { background: linear-gradient(135deg, #be185d 0%, #831843 100%); }
+        .dark .card-kitchen  { background: linear-gradient(135deg, #15803d 0%, #14532d 100%); }
+        .dark .card-bathroom { background: linear-gradient(135deg, #b45309 0%, #78350f 100%); }
+        .dark .card-closet   { background: linear-gradient(135deg, #6b21a8 0%, #581c87 100%); }
+        .dark .card-veranda  { background: linear-gradient(135deg, #c2410c 0%, #7c2d12 100%); }
+
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+        .dark ::-webkit-scrollbar-thumb { background: #334155; }
+
+        /* Drag & Resize Canvas Elements */
+        #photoCardsGrid > .drag-card { position: absolute; overflow: hidden; min-width: 200px; min-height: 220px; }
+        .drag-card:hover { outline: 3px solid #818cf8; }
+        .rz { position: absolute; z-index: 10; touch-action: none; }
+        .rz-n, .rz-s { left: 16px; right: 16px; height: 10px; cursor: ns-resize; }
+        .rz-e, .rz-w { top: 16px; bottom: 16px; width: 10px; cursor: ew-resize; }
+        .rz-n { top: 0; } .rz-s { bottom: 0; } .rz-e { right: 0; } .rz-w { left: 0; }
+        .rz-ne, .rz-nw, .rz-se, .rz-sw { width: 18px; height: 18px; }
+        .rz-ne { top: 0; right: 0; cursor: nesw-resize; } .rz-nw { top: 0; left: 0; cursor: nwse-resize; }
+        .rz-se { bottom: 0; right: 0; cursor: nwse-resize; } .rz-sw { bottom: 0; left: 0; cursor: nesw-resize; }
+        .rz-se::after { content: ''; position: absolute; right: 4px; bottom: 4px; width: 8px; height: 8px; border-right: 3px solid #6366f1; border-bottom: 3px solid #6366f1; border-radius: 2px; }
+
+        #photoCardsGrid.arranging > .drag-card { transition: left .35s ease-out, top .35s ease-out, width .35s ease-out, height .35s ease-out; }
+        #photoCardsGrid.no-scroll { overflow: hidden !important; }
+
+        /* Card Maximize View */
+        #photoCardsGrid > .drag-card.card-max {
+            position: fixed !important; inset: 0 !important; left: 0 !important; top: 0 !important;
+            width: 100vw !important; height: 100dvh !important; max-width: none; z-index: 100 !important;
+            border-radius: 0; padding: 20px; outline: none; box-shadow: none;
+        }
+        .card-max .rz { display: none; }
+
+        /* Dashboard Automatic & Drag Canvas Heights */
+        .dash-card { min-height: 210px; }
+        #dashboardView { position: relative; min-height: 100%; }
+        #dashboardView > .drag-card { position: absolute; overflow: hidden; min-width: 240px; min-height: 220px; }
+        #dashboardView > .drag-card:hover { outline: 3px solid #818cf8; }
+        #dashboardView.arranging > .drag-card { transition: left .35s ease-out, top .35s ease-out, width .35s ease-out, height .35s ease-out; }
+        #dashboardView.no-scroll { overflow: hidden !important; }
+
+        #dashboardView.fit > div { min-height: 0 !important; padding: clamp(8px, calc(var(--ch) * 0.05), 20px) !important; }
+        #dashboardView.fit .dash-img { min-height: 0 !important; margin: clamp(4px, calc(var(--ch) * 0.03), 12px) 0 !important; }
+
+        /* Highlight mark */
+        mark.hl { background-color: #fef08a; color: #0f172a; border-radius: 4px; padding: 0 4px; font-weight: bold; }
+        .dark mark.hl { background-color: #facc15; color: #020617; }
+
+        /* Mobile Adjustments */
+        @media (max-width: 640px) {
+            #photoCardsGrid, #dashboardView { display: flex !important; flex-direction: column !important; gap: 16px !important; padding: 0 0 40px 0 !important; }
+            #photoCardsGrid > .drag-card, #dashboardView > .drag-card { position: relative !important; width: 100% !important; height: auto !important; left: 0 !important; top: 0 !important; }
+            .rz { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-[#f0f4f9] dark:bg-[#121624] text-slate-800 dark:text-slate-100 flex flex-col h-screen overflow-hidden transition-colors duration-300">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-white/80 dark:bg-[#1a2035]/80 backdrop-blur-md border-b border-slate-200/60 dark:border-slate-800/80 shrink-0 z-30 px-4 py-3 shadow-sm">
+        <div class="max-w-[1920px] mx-auto flex flex-wrap justify-between items-center gap-3">
+            <div class="flex items-center gap-3">
+                <button id="backBtn" onclick="showDashboard()" class="hidden clay-btn bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-3.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 active:scale-95">
+                    <span>🏠</span> <span>대시보드로 돌아가기</span>
+                </button>
+                <h1 id="pageTitle" onclick="showDashboard()" class="text-xl sm:text-2xl font-black tracking-tight cursor-pointer bg-clip-text text-transparent bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 drop-shadow-sm whitespace-nowrap">
+                    🏠 스마트 해피홈 3D
+                </h1>
+            </div>
+
+            <!-- Header Important Note Area -->
+            <div id="importantNoteContainer" class="flex-1 max-w-xl mx-2 min-w-[200px]">
+                <div onclick="editImportantNotePrompt()" class="clay-card bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 px-3 py-1.5 flex items-center gap-2 cursor-pointer hover:scale-[1.01] transition shadow-sm rounded-2xl group">
+                    <span class="text-xs shrink-0 font-extrabold text-amber-600 dark:text-amber-400 group-hover:scale-110 transition">📌 중요메모</span>
+                    <div id="importantNoteDisplay" class="text-xs font-semibold text-slate-700 dark:text-amber-100 truncate flex-1">
+                        여기를 클릭하여 중요 알림이나 메모를 입력하세요...
+                    </div>
+                    <span class="text-[10px] text-amber-500 dark:text-amber-400 font-bold opacity-0 group-hover:opacity-100 transition shrink-0">✏️ 수정</span>
+                </div>
+            </div>
+
+            <!-- Global Live Search & Controls -->
+            <div class="flex items-center gap-2.5 w-full sm:w-auto">
+                <div class="relative flex-1 sm:w-64">
+                    <input type="text" id="searchInput" oninput="handleSearch(this.value)" placeholder="통합 키워드 검색, 태그, 메모..." 
+                           class="w-full bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-2 pr-9 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs font-medium transition shadow-inner">
+                    <span class="absolute right-3 top-2.5 text-slate-400 text-xs">🔍</span>
+                    <div id="searchResults" class="hidden absolute left-0 right-0 top-full mt-2 bg-white dark:bg-[#1c2237] border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl z-50 max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800"></div>
+                </div>
+
+                <button id="dashArrangeBtn" onclick="arrangeDashCards()" class="clay-btn bg-sky-500 text-white px-3 py-2 rounded-2xl font-bold text-xs shadow-md active:scale-95 whitespace-nowrap">
+                    🧩 대시보드 3D 정렬
+                </button>
+
+                <!-- Dark Mode Toggle Button -->
+                <button onclick="toggleDarkMode()" class="clay-btn p-2 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-amber-300 hover:scale-105 active:scale-95 text-sm" title="다크 모드 토글">
+                    <span id="themeIcon">☀️</span>
+                </button>
+
+                <button id="addSpaceBtn" onclick="addNewSpace()" class="clay-btn bg-gradient-to-r from-indigo-500 to-purple-600 text-white px-3.5 py-2 rounded-2xl font-bold text-xs shadow-md active:scale-95 whitespace-nowrap">
+                    ＋ 공간 추가
+                </button>
+            </div>
+        </div>
     </header>
 
-    <div class="main-layout">
-        <!-- 1열: 좌측 메뉴 -->
-        <aside class="sidebar-left">
-            <div class="sidebar-box">
-                <div class="sidebar-header">
-                    <div class="sidebar-title">💖 ♡ 履歴</div>
-                    <button class="btn-clear-history" onclick="clearIineHistory()">クリア</button>
+    <!-- Main Content Canvas -->
+    <main class="flex-1 max-w-[1920px] w-full mx-auto p-3 sm:p-5 flex flex-col overflow-hidden relative">
+        
+        <!-- 1. Dashboard Space Grid Canvas -->
+        <section id="dashboardView" class="flex-1 min-h-0 relative overflow-auto p-2 bg-slate-200/30 dark:bg-slate-900/30 rounded-3xl border border-slate-300/40 dark:border-slate-800/60">
+        </section>
+
+        <!-- 2. Space Detail Canvas View -->
+        <section id="detailView" class="hidden flex-1 flex flex-col overflow-hidden">
+            <!-- Space Control Panel -->
+            <div class="clay-card p-4 mb-3 shrink-0 flex flex-wrap justify-between items-center gap-3">
+                <div>
+                    <h2 id="detailSpaceTitle" class="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
+                        <span>공간 상세 정보</span>
+                    </h2>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">스와이프로 공간 이동 / 메모 줄바꿈 연속 입력 & 구글 캘린더 연동</p>
                 </div>
-                <div id="iineHistoryList" class="keyword-list"></div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <input type="text" id="spaceTagsInput" onchange="saveSpaceTags()" placeholder="공간 태그 (쉼표 구분: #거실,#가전)" 
+                           class="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs w-48 sm:w-56 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium">
+                    <button onclick="addNewCard()" class="clay-btn bg-indigo-600 text-white px-3 py-1.5 rounded-xl font-bold text-xs shadow hover:bg-indigo-700 active:scale-95">
+                        + 카드 추가
+                    </button>
+                    <button onclick="renameSpace()" class="clay-btn bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-3 py-1.5 rounded-xl font-bold text-xs active:scale-95">✏️ 이름 변경</button>
+                    <button id="arrangeBtn" onclick="arrangeCards()" class="clay-btn bg-sky-500 text-white px-3 py-1.5 rounded-xl font-bold text-xs active:scale-95 shadow">🧩 3D 정렬</button>
+                    <button onclick="deleteSpace()" class="clay-btn bg-rose-500 text-white px-3 py-1.5 rounded-xl font-bold text-xs active:scale-95 shadow">🗑 공간 삭제</button>
+                </div>
             </div>
 
-            <div class="sidebar-box">
-                <div class="sidebar-header">
-                    <div class="sidebar-title">🔥 人気検索ワード</div>
-                    <button class="btn-clear-history" onclick="clearKeywordHistory()">クリア</button>
-                </div>
-                <div id="keywordRankingList" class="keyword-list"></div>
+            <!-- Tag Cloud Bar -->
+            <div id="tagCloudBar" class="flex items-center gap-1.5 overflow-x-auto pb-2 px-1 text-xs shrink-0 min-h-[36px]">
             </div>
 
-            <div class="sidebar-box">
-                <div class="sidebar-header">
-                    <div class="sidebar-title">📱 SNS</div>
-                    <button class="btn-add-link-trigger" onclick="toggleSnsForm()">＋ 追加</button>
-                </div>
-                <div id="snsLinkList" class="sns-list-container"></div>
-                <div id="snsAddForm" class="link-add-form">
-                    <input type="text" id="newSnsTitle" placeholder="SNS名">
-                    <input type="text" id="newSnsUrl" placeholder="URL">
-                    <div class="form-btn-group">
-                        <button class="btn-submit-link" onclick="addNewSnsLink()">追加</button>
-                        <button class="btn-cancel-link" onclick="toggleSnsForm()">閉じる</button>
+            <!-- Photo Cards Drag/Resize Grid Canvas -->
+            <div id="photoCardsGrid" class="flex-1 min-h-0 relative overflow-auto p-2 bg-slate-200/40 dark:bg-slate-900/40 rounded-3xl border border-slate-300/50 dark:border-slate-800/80">
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer Storage & Backup Controls -->
+    <footer class="bg-white/80 dark:bg-[#1a2035]/80 border-t border-slate-200/60 dark:border-slate-800 py-2.5 px-6 shrink-0 z-20">
+        <div class="max-w-[1920px] mx-auto flex flex-wrap justify-between items-center gap-3 text-xs">
+            <div class="flex items-center gap-4 flex-1 max-w-xl">
+                <div class="flex flex-col gap-1 w-full">
+                    <div class="flex justify-between items-center font-bold text-slate-600 dark:text-slate-300">
+                        <span>IndexedDB 보존 용량: <strong id="storageUsage" class="text-indigo-600 dark:text-indigo-400">계산 중...</strong></span>
+                        <span id="storagePercent" class="text-slate-400">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2 overflow-hidden">
+                        <div id="storageProgressBar" class="bg-gradient-to-r from-indigo-500 to-pink-500 h-full w-0 transition-all duration-500"></div>
                     </div>
                 </div>
             </div>
 
-            <div class="sidebar-box">
-                <div class="sidebar-header">
-                    <div class="sidebar-title">🔗 お気に入り</div>
-                    <button class="btn-add-link-trigger" onclick="toggleLinkForm()">＋ 追加</button>
-                </div>
-                <div id="customLinkList" class="favorite-links-grid"></div>
-                <div id="linkAddForm" class="link-add-form">
-                    <input type="text" id="newLinkTitle" placeholder="タイトル">
-                    <input type="text" id="newLinkUrl" placeholder="URL">
-                    <div class="form-btn-group">
-                        <button class="btn-submit-link" onclick="addNewLink()">追加</button>
-                        <button class="btn-cancel-link" onclick="toggleLinkForm()">閉じる</button>
-                    </div>
-                </div>
+            <div class="flex items-center gap-2">
+                <button onclick="exportData()" class="clay-btn bg-slate-800 text-white dark:bg-slate-700 px-3.5 py-1.5 rounded-xl font-bold active:scale-95 flex items-center gap-1 shadow">
+                    <span>📥</span> <span>백업</span>
+                </button>
+                <label class="clay-btn bg-emerald-500 text-white px-3.5 py-1.5 rounded-xl font-bold cursor-pointer active:scale-95 flex items-center gap-1 shadow">
+                    <span>📤</span> <span>복원</span>
+                    <input type="file" id="importFileInput" accept=".json" onchange="importData(event)" class="hidden">
+                </label>
             </div>
-        </aside>
-
-        <!-- 2열: 검색 설정 및 비디오 그리드 -->
-        <main class="content-area">
-            <div class="config-box">
-                <div class="input-group">
-                    <label>API ID</label>
-                    <input type="text" id="apiId" value="Xz74KZgH7Jw2vAwLXdPE">
-                </div>
-                <div class="input-group">
-                    <label>並び順 (ソート)</label>
-                    <select id="sortOrder">
-                        <option value="rank" selected>人気順 (標準)</option>
-                        <option value="date">発売日 (新しい順)</option>
-                        <option value="-price">価格が高い順</option>
-                        <option value="price">価格が安い順</option>
-                    </select>
-                </div>
-                <div class="input-group" style="grid-column: 1 / -1;">
-                    <label style="min-height: auto;">検索キーワード (任意)</label>
-                    <input type="text" id="keyword" list="historyList" placeholder="女優名、プレー名など" autocomplete="off">
-                    <datalist id="historyList"></datalist>
-                </div>
-                <button class="btn-search" onclick="startNewSearch()">検 索 / リロード</button>
-            </div>
-
-            <div id="videoGrid" class="grid-container"></div>
-            <div id="loadingIndicator"></div>
-            <button id="btnLoadMore" class="btn-load-more" style="display: none;" onclick="loadMoreVideos()">さらに読み込む (もっと見る)</button>
-        </main>
-    </div>
-
-    <footer>
-        <p>Supported by <a href="https://affiliate.dmm.com/api/" style="color: #94a3b8;" target="_blank">DMM Web サービス</a></p>
+        </div>
     </footer>
-</div>
 
-<script>
-var API_REQ_AFF_ID = "aiko1595-990";
-var STORAGE_KEY = "fanza_search_stats";
-var IINE_STORAGE_KEY = "fanza_iine_history_v1";
-var LINK_STORAGE_KEY = "fanza_custom_links_v10";
-var SNS_STORAGE_KEY = "fanza_sns_links_v7";
+    <script>
+        const DEFAULT_SPACES = [
+            { id: 'entrance', name: '현관', colorClass: 'card-entrance' },
+            { id: 'living',   name: '거실', colorClass: 'card-living' },
+            { id: 'kitchen',  name: '키친', colorClass: 'card-kitchen' },
+            { id: 'bathroom', name: '화장실', colorClass: 'card-bathroom' },
+            { id: 'closet',   name: '옷장', colorClass: 'card-closet' },
+            { id: 'veranda',  name: '베란다', colorClass: 'card-veranda' }
+        ];
+        const SPACES = DEFAULT_SPACES.map(s => ({ ...s }));
 
-var currentOffset = 1;
-var hitsPerPage = 100;
-var isLoading = false;
-var hasMore = true;
-var currentActiveCardId = null;
+        let db = null;
+        let currentSpaceId = null;
+        let memorySpaces = {};
+        let activeTagFilter = null;
+        let activeSearchQuery = '';
 
-var defaultLinks = [
-    { title: "FANZA 動画", url: "https://www.dmm.co.jp/digital/videoa/" },
-    { title: "DMM アフィリエイト", url: "https://affiliate.dmm.com/" },
-    { title: "FANZA 独占見放題", url: "https://www.dmm.co.jp/digital/exclusive/" },
-    { title: "DMM.com トップ", url: "https://www.dmm.com/" }
-];
+        const PALETTE = ['#e0f2fe', '#fce7f3', '#dcfce7', '#fef3c7', '#f3e8ff', '#ffedd5', '#c7d2fe', '#fed7aa'];
+        const esc = (t) => String(t || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const DB_NAME = 'SmartHappyHome3D_DB';
 
-var defaultSnsLinks = [
-    { title: "X (Twitter)", url: "https://x.com" },
-    { title: "Instagram", url: "https://instagram.com" },
-    { title: "YouTube", url: "https://youtube.com" }
-];
-
-function recordKeywordSearch(keyword) {
-    if (!keyword) return;
-    var stats = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-    stats[keyword] = (stats[keyword] || 0) + 1;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(stats));
-    renderKeywordSidebar();
-    updateHistoryDatalist();
-}
-
-function renderKeywordSidebar() {
-    var listContainer = document.getElementById("keywordRankingList");
-    var stats = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-    var sorted = Object.entries(stats).sort(function(a, b) { return b[1] - a[1]; });
-
-    if (sorted.length === 0) {
-        listContainer.innerHTML = '<div class="empty-keywords">検索履歴がありません</div>';
-        return;
-    }
-
-    listContainer.innerHTML = "";
-    sorted.forEach(function(item) {
-        var kw = item[0];
-        var count = item[1];
-        var div = document.createElement("div");
-        div.className = "keyword-item";
-        div.onclick = function() { selectKeywordAndSearch(kw); };
-        div.innerHTML = '<span class="keyword-text">' + escapeHtml(kw) + '</span><span class="keyword-badge">' + count + '回</span>';
-        listContainer.appendChild(div);
-    });
-}
-
-function renderIineHistory() {
-    var listContainer = document.getElementById("iineHistoryList");
-    var history = JSON.parse(localStorage.getItem(IINE_STORAGE_KEY) || "[]");
-
-    if (history.length === 0) {
-        listContainer.innerHTML = '<div class="empty-keywords">履歴がありません</div>';
-        return;
-    }
-
-    listContainer.innerHTML = "";
-    history.forEach(function(item) {
-        var div = document.createElement("div");
-        div.className = "keyword-item";
-        div.innerHTML = '<a href="' + escapeHtml(item.url) + '" target="_blank" class="keyword-text" style="color:#f43f5e; text-decoration:none;" title="' + escapeHtml(item.title) + '">♡ ' + escapeHtml(item.title) + '</a>';
-        listContainer.appendChild(div);
-    });
-}
-
-function recordIine(title, affLink) {
-    var history = JSON.parse(localStorage.getItem(IINE_STORAGE_KEY) || "[]");
-    var exists = history.some(function(item) { return item.url === affLink; });
-    if (!exists) {
-        history.unshift({ title: title, url: affLink });
-        localStorage.setItem(IINE_STORAGE_KEY, JSON.stringify(history));
-        renderIineHistory();
-    }
-}
-
-function clearIineHistory() {
-    if (confirm("♡ 履歴をすべて削除しますか？")) {
-        localStorage.removeItem(IINE_STORAGE_KEY);
-        renderIineHistory();
-    }
-}
-
-function renderSnsLinks() {
-    var listContainer = document.getElementById("snsLinkList");
-    var links = JSON.parse(localStorage.getItem(SNS_STORAGE_KEY)) || defaultSnsLinks;
-    listContainer.innerHTML = "";
-    links.forEach(function(link, idx) {
-        var item = document.createElement("div");
-        item.className = "custom-link-item";
-        item.innerHTML = '<a href="' + escapeHtml(link.url) + '" target="_blank" class="custom-link-a">📱 <span>' + escapeHtml(link.title) + '</span></a>' +
-                         '<button class="btn-delete-link" onclick="deleteSnsLink(' + idx + ')">✕</button>';
-        listContainer.appendChild(item);
-    });
-}
-
-function toggleSnsForm() {
-    var form = document.getElementById("snsAddForm");
-    form.style.display = form.style.display === "flex" ? "none" : "flex";
-}
-
-function addNewSnsLink() {
-    var title = document.getElementById("newSnsTitle").value.trim();
-    var url = document.getElementById("newSnsUrl").value.trim();
-    if (!title || !url) return;
-    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
-    var links = JSON.parse(localStorage.getItem(SNS_STORAGE_KEY) || "[]");
-    links.unshift({ title: title, url: url });
-    localStorage.setItem(SNS_STORAGE_KEY, JSON.stringify(links));
-    document.getElementById("newSnsTitle").value = "";
-    document.getElementById("newSnsUrl").value = "";
-    toggleSnsForm();
-    renderSnsLinks();
-}
-
-function deleteSnsLink(idx) {
-    var links = JSON.parse(localStorage.getItem(SNS_STORAGE_KEY) || "[]");
-    links.splice(idx, 1);
-    localStorage.setItem(SNS_STORAGE_KEY, JSON.stringify(links));
-    renderSnsLinks();
-}
-
-function renderCustomLinks() {
-    var listContainer = document.getElementById("customLinkList");
-    var links = JSON.parse(localStorage.getItem(LINK_STORAGE_KEY)) || defaultLinks;
-    listContainer.innerHTML = "";
-    links.forEach(function(link, idx) {
-        var item = document.createElement("div");
-        item.className = "custom-link-item";
-        item.innerHTML = '<a href="' + escapeHtml(link.url) + '" target="_blank" class="custom-link-a">🌐 <span>' + escapeHtml(link.title) + '</span></a>' +
-                         '<button class="btn-delete-link" onclick="deleteLink(' + idx + ')">✕</button>';
-        listContainer.appendChild(item);
-    });
-}
-
-function toggleLinkForm() {
-    var form = document.getElementById("linkAddForm");
-    form.style.display = form.style.display === "flex" ? "none" : "flex";
-}
-
-function addNewLink() {
-    var title = document.getElementById("newLinkTitle").value.trim();
-    var url = document.getElementById("newLinkUrl").value.trim();
-    if (!title || !url) return;
-    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
-    var links = JSON.parse(localStorage.getItem(LINK_STORAGE_KEY) || "[]");
-    links.unshift({ title: title, url: url });
-    localStorage.setItem(LINK_STORAGE_KEY, JSON.stringify(links));
-    document.getElementById("newLinkTitle").value = "";
-    document.getElementById("newLinkUrl").value = "";
-    toggleLinkForm();
-    renderCustomLinks();
-}
-
-function deleteLink(idx) {
-    var links = JSON.parse(localStorage.getItem(LINK_STORAGE_KEY) || "[]");
-    links.splice(idx, 1);
-    localStorage.setItem(LINK_STORAGE_KEY, JSON.stringify(links));
-    renderCustomLinks();
-}
-
-function updateHistoryDatalist() {
-    var stats = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-    var datalist = document.getElementById("historyList");
-    datalist.innerHTML = "";
-    Object.keys(stats).forEach(function(kw) {
-        var option = document.createElement("option");
-        option.value = kw;
-        datalist.appendChild(option);
-    });
-}
-
-function selectKeywordAndSearch(kw) {
-    document.getElementById("keyword").value = kw;
-    startNewSearch();
-}
-
-function clearKeywordHistory() {
-    if (confirm("検索履歴をすべて削除しますか？")) {
-        localStorage.removeItem(STORAGE_KEY);
-        renderKeywordSidebar();
-        updateHistoryDatalist();
-    }
-}
-
-function escapeHtml(text) {
-    var div = document.createElement("div");
-    div.textContent = text;
-    return div.innerHTML;
-}
-
-function startNewSearch() {
-    var keyword = document.getElementById("keyword").value.trim();
-    if (keyword) recordKeywordSearch(keyword);
-    currentOffset = 1;
-    hasMore = true;
-    document.getElementById("videoGrid").innerHTML = "";
-    document.getElementById("btnLoadMore").style.display = "none";
-    loadMoreVideos();
-}
-
-function loadMoreVideos() {
-    if (isLoading || !hasMore) return;
-    isLoading = true;
-    var apiId = document.getElementById("apiId").value.trim();
-    var keyword = document.getElementById("keyword").value.trim();
-    var sort = document.getElementById("sortOrder").value;
-    var loadingDiv = document.getElementById("loadingIndicator");
-    var btnMore = document.getElementById("btnLoadMore");
-    loadingDiv.textContent = "読み込み中...";
-    btnMore.style.display = "none";
-
-    var callbackName = "handleVideoResponse_" + currentOffset + "_" + Date.now();
-    var url = "https://api.dmm.com/affiliate/v3/ItemList?api_id=" + encodeURIComponent(apiId) +
-              "&affiliate_id=" + encodeURIComponent(API_REQ_AFF_ID) +
-              "&site=FANZA&service=digital&floor=videoa&hits=" + hitsPerPage +
-              "&offset=" + currentOffset + "&sort=" + sort + "&output=json&callback=" + callbackName;
-    if (keyword) url += "&keyword=" + encodeURIComponent(keyword);
-
-    window[callbackName] = function(data) {
-        isLoading = false;
-        loadingDiv.textContent = "";
-        renderItems(data);
-        delete window[callbackName];
-        var scriptEl = document.getElementById(callbackName);
-        if (scriptEl) scriptEl.remove();
-    };
-
-    var script = document.createElement("script");
-    script.id = callbackName;
-    script.src = url;
-    script.onerror = function() {
-        isLoading = false;
-        loadingDiv.textContent = "データの取得に失敗しました。";
-        delete window[callbackName];
-        script.remove();
-    };
-    document.body.appendChild(script);
-}
-
-function renderItems(data) {
-    var grid = document.getElementById("videoGrid");
-    var btnMore = document.getElementById("btnLoadMore");
-
-    if (!data.result || !data.result.items || data.result.items.length === 0) {
-        hasMore = false;
-        btnMore.style.display = "none";
-        if (currentOffset === 1) grid.innerHTML = '<p style="grid-column: 1/-1; text-align: center; padding: 30px 0;">該当する作品が見つかりませんでした。</p>';
-        return;
-    }
-
-    data.result.items.forEach(function(item, index) {
-        var rawVideoUrl = "";
-        if (item.sampleMovieURL) {
-            rawVideoUrl = item.sampleMovieURL.size_720_480 || item.sampleMovieURL.size_640_360 || item.sampleMovieURL.size_476_306 || "";
+        // Dark Mode Setup
+        function initTheme() {
+            if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+                document.getElementById('themeIcon').innerText = '🌙';
+            } else {
+                document.documentElement.classList.remove('dark');
+                document.getElementById('themeIcon').innerText = '☀️';
+            }
         }
-        if (!rawVideoUrl) return;
-        rawVideoUrl = rawVideoUrl.replace(/^http:\/\//i, "https://");
 
-        var contentId = item.content_id || item.product_id || "";
-        var targetLandingUrl = item.URL || ("https://www.dmm.co.jp/digital/videoa/-/detail/=/cid=" + contentId + "/");
-        var finalAffLink = "https://al.fanza.co.jp/?lurl=" + encodeURIComponent(targetLandingUrl) + "&af_id=" + encodeURIComponent(API_REQ_AFF_ID) + "&ch=link_tool";
-
-        var highlightPoster = (item.imageURL && item.imageURL.large) ? item.imageURL.large : "";
-        if (item.sampleImageURL && item.sampleImageURL.sample_l && item.sampleImageURL.sample_l.image) {
-            var images = item.sampleImageURL.sample_l.image;
-            if (Array.isArray(images) && images.length > 0) highlightPoster = images[Math.min(3, images.length - 1)];
+        function toggleDarkMode() {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                localStorage.theme = 'light';
+                document.getElementById('themeIcon').innerText = '☀️';
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.theme = 'dark';
+                document.getElementById('themeIcon').innerText = '🌙';
+            }
         }
-        if (highlightPoster) highlightPoster = highlightPoster.replace(/^http:\/\//i, "https://");
 
-        var cardId = "video-card-" + currentOffset + "-" + index;
-        var wrapperId = "video-wrapper-" + currentOffset + "-" + index;
-        var itemTitle = item.title || "";
+        // IndexedDB Management
+        function openDB(version) {
+            return new Promise((resolve) => {
+                try {
+                    const request = version ? indexedDB.open(DB_NAME, version) : indexedDB.open(DB_NAME);
+                    request.onupgradeneeded = (e) => {
+                        const dbInstance = e.target.result;
+                        if (!dbInstance.objectStoreNames.contains('spaces')) {
+                            dbInstance.createObjectStore('spaces', { keyPath: 'id' });
+                        }
+                    };
+                    request.onsuccess = (e) => resolve(e.target.result);
+                    request.onerror = () => resolve(null);
+                } catch (e) { resolve(null); }
+            });
+        }
 
-        var card = document.createElement("div");
-        card.className = "video-card";
-        card.id = cardId;
+        async function initDB() {
+            let instance = await openDB();
+            if (instance && !instance.objectStoreNames.contains('spaces')) {
+                const nextVersion = instance.version + 1;
+                instance.close();
+                instance = await openDB(nextVersion);
+            }
+            db = instance;
+            return db;
+        }
 
-        var wrapper = document.createElement("div");
-        wrapper.className = "video-wrapper";
-        wrapper.id = wrapperId;
-        wrapper.innerHTML = '<div class="video-top-caption">' + escapeHtml(itemTitle) + '</div>' +
-                            '<div class="poster-overlay" style="background-image: url(\'' + highlightPoster + '\');"></div>';
+        // Window Load Initialization
+        window.addEventListener('DOMContentLoaded', async () => {
+            initTheme();
+            try {
+                await Promise.race([initDB(), new Promise(r => setTimeout(() => r(null), 5000))]);
+                await loadAllExistingData();
+                await loadCustomSpaces();
+                await loadImportantNote();
+            } catch (err) {
+                console.error('Data loading error:', err);
+            }
+            renderDashboard();
+            updateStorageUsage();
+            setupTouchSwipe();
 
-        wrapper.addEventListener("click", function() {
-            playInPlace(cardId, wrapperId, rawVideoUrl, highlightPoster);
+            // Resize listener for window changes
+            window.addEventListener('resize', () => {
+                if (currentSpaceId) {
+                    const grid = document.getElementById('photoCardsGrid');
+                    if (grid.classList.contains('no-scroll')) {
+                        arrangeCards();
+                    }
+                } else {
+                    const dashView = document.getElementById('dashboardView');
+                    if (dashView.classList.contains('no-scroll')) {
+                        arrangeDashCards();
+                    }
+                }
+            });
         });
 
-        var infoDiv = document.createElement("div");
-        infoDiv.className = "video-info";
-        
-        var titleDiv = document.createElement("div");
-        titleDiv.className = "video-title-bottom";
-        titleDiv.textContent = itemTitle;
+        // Header Important Note Storage & Management
+        let globalImportantNote = '';
 
-        var btnGroup = document.createElement("div");
-        btnGroup.className = "video-btn-group";
-
-        var btnAff = document.createElement("a");
-        btnAff.href = finalAffLink;
-        btnAff.className = "btn-affiliate";
-        btnAff.target = "_blank";
-        btnAff.rel = "nofollow noopener";
-        btnAff.textContent = "本編を見る (FANZA)";
-
-        var btnIine = document.createElement("button");
-        btnIine.className = "btn-iine";
-        btnIine.textContent = "♡";
-        btnIine.onclick = function(e) {
-            e.stopPropagation();
-            recordIine(itemTitle, finalAffLink);
-        };
-
-        btnGroup.appendChild(btnAff);
-        btnGroup.appendChild(btnIine);
-
-        infoDiv.appendChild(titleDiv);
-        infoDiv.appendChild(btnGroup);
-
-        card.appendChild(wrapper);
-        card.appendChild(infoDiv);
-        grid.appendChild(card);
-    });
-
-    currentOffset += hitsPerPage;
-    var totalCount = data.result.total_count || 0;
-    if (currentOffset > totalCount || data.result.items.length < hitsPerPage) {
-        hasMore = false;
-        btnMore.style.display = "none";
-    } else {
-        hasMore = true;
-        btnMore.style.display = "block";
-    }
-}
-
-function parseDirectMp4(url) {
-    if (!url) return "";
-    if (url.indexOf(".mp4") !== -1 && url.indexOf("player.html") === -1) return url;
-    try {
-        var parsed = new URL(url);
-        var src = parsed.searchParams.get("src");
-        if (src) return decodeURIComponent(src).replace(/^http:\/\//i, "https://");
-    } catch(e) {}
-    var match = url.match(/[?&]src=([^&]+)/i);
-    return (match && match[1]) ? decodeURIComponent(match[1]).replace(/^http:\/\//i, "https://") : "";
-}
-
-function playInPlace(cardId, wrapperId, rawUrl, posterUrl) {
-    if (currentActiveCardId && currentActiveCardId !== cardId) {
-        var prevCard = document.getElementById(currentActiveCardId);
-        if (prevCard) {
-            prevCard.classList.remove("is-active");
-            var prevWrapper = prevCard.querySelector(".video-wrapper");
-            var prevMedia = prevWrapper ? prevWrapper.querySelector("video, iframe") : null;
-            if (prevMedia) prevMedia.remove();
+        async function loadImportantNote() {
+            const data = await getSpaceData('system_important_note');
+            if (data && data.text) {
+                globalImportantNote = data.text;
+            } else {
+                globalImportantNote = '📌 택배 수령 14시 / 에어컨 정기 점검 10월 20일';
+            }
+            renderImportantNote();
         }
-    }
-    currentActiveCardId = cardId;
 
-    var currentCard = document.getElementById(cardId);
-    if (currentCard) currentCard.classList.add("is-active");
-
-    var directMp4 = parseDirectMp4(rawUrl);
-    var cardWrapper = document.getElementById(wrapperId);
-    
-    if (cardWrapper) {
-        var existing = cardWrapper.querySelector("video, iframe");
-        if (existing) existing.remove();
-
-        if (directMp4) {
-            var v = document.createElement("video");
-            v.src = directMp4;
-            v.poster = posterUrl || "";
-            v.controls = true;
-            v.autoplay = true;
-            v.playsInline = true;
-            cardWrapper.appendChild(v);
-            v.play().catch(function() { v.muted = true; v.play(); });
-        } else {
-            var f = document.createElement("iframe");
-            f.src = rawUrl + (rawUrl.includes("?") ? "&" : "?") + "autoplay=1";
-            f.setAttribute("allow", "autoplay; fullscreen");
-            cardWrapper.appendChild(f);
+        function renderImportantNote() {
+            const el = document.getElementById('importantNoteDisplay');
+            if (el) {
+                el.innerText = globalImportantNote || '여기를 클릭하여 중요 알림이나 메모를 입력하세요...';
+            }
         }
-    }
-}
 
-window.addEventListener("scroll", function() {
-    if (hasMore && !isLoading) {
-        if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 800) {
-            loadMoreVideos();
+        async function editImportantNotePrompt() {
+            const newNote = prompt("📌 헤더 상단 중요 메모를 입력하세요:", globalImportantNote);
+            if (newNote !== null) {
+                globalImportantNote = newNote.trim();
+                renderImportantNote();
+                await saveSpaceDataToDB({ id: 'system_important_note', text: globalImportantNote });
+            }
         }
-    }
-});
 
-window.addEventListener("DOMContentLoaded", function() {
-    renderKeywordSidebar();
-    renderIineHistory();
-    renderSnsLinks();
-    renderCustomLinks();
-    updateHistoryDatalist();
-    startNewSearch();
-
-    document.getElementById("keyword").addEventListener("keydown", function(e) {
-        if (e.key === "Enter") {
-            startNewSearch();
+        // Helper: Highlight keyword
+        function highlightText(text, keyword) {
+            if (!keyword || !text) return esc(text);
+            const escaped = esc(text);
+            const regex = new RegExp(`(${keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+            return escaped.replace(regex, '<mark class="hl">$1</mark>');
         }
-    });
-});
-</script>
 
+        // Google Calendar Direct Link Helper
+        function openGoogleCalendarSync(cardTitle, text, dateMatchStr, timeMatchStr) {
+            if (!dateMatchStr) return;
+            const dateClean = dateMatchStr.replace(/-/g, '');
+            let startTime = '090000', endTime = '100000';
+            
+            if (timeMatchStr) {
+                const parts = timeMatchStr.split(':');
+                const h = parts[0], m = parts[1];
+                startTime = `${h}${m}00`;
+                let endH = String(parseInt(h, 10) + 1).padStart(2, '0');
+                endTime = `${endH}${m}00`;
+            }
+
+            const startIso = `${dateClean}T${startTime}`;
+            const endIso = `${dateClean}T${endTime}`;
+            const titleEsc = encodeURIComponent(`[스마트해피홈] ${text || cardTitle || '홈 일정'}`);
+            const detailsEsc = encodeURIComponent(`공간 카드 일정: ${text}\n등록 위치: 스마트 해피홈 3D 시스템`);
+
+            const gcalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${titleEsc}&dates=${startIso}/${endIso}&details=${detailsEsc}`;
+            window.open(gcalUrl, '_blank');
+        }
+
+        // Render Multi-line Memo Content with Checkboxes & Google Calendar Sync Buttons
+        function renderLinedMemoContent(card) {
+            const raw = card.memo || '';
+            if (!raw.trim()) {
+                return `<div class="text-slate-400 dark:text-slate-500 text-xs italic py-2">메모가 없습니다. 아래 입력창에서 자유롭게 행을 추가하세요.</div>`;
+            }
+
+            const lines = raw.split('\n');
+            const keyword = activeSearchQuery.trim();
+
+            return lines.map((line, lIdx) => {
+                let trimmed = line.trim();
+                if (!trimmed) return `<div class="h-6"></div>`;
+
+                let todoMatch = trimmed.match(/^\[([ xX])\]\s*(.*)/);
+                let dateMatch = trimmed.match(/\[(\d{4}-\d{2}-\d{2})(?:\s+(\d{2}:\d{2}))?\]/);
+                let gcalBtn = '';
+
+                if (dateMatch) {
+                    gcalBtn = `<button onclick="openGoogleCalendarSync('${esc(card.name)}', '${esc(line)}', '${dateMatch[1]}', '${dateMatch[2] || ''}')" title="구글 카렌더에 일정 추가" class="text-[10px] bg-sky-100 hover:bg-sky-200 dark:bg-sky-900/60 dark:hover:bg-sky-800 text-sky-700 dark:text-sky-300 font-bold px-1.5 py-0.5 rounded-md flex items-center gap-0.5 shrink-0 transition">📅 캘린더</button>`;
+                } else {
+                    let rawDateMatch = trimmed.match(/(\d{4}-\d{2}-\d{2})(?:\s+(\d{2}:\d{2}))?/);
+                    if (rawDateMatch) {
+                        gcalBtn = `<button onclick="openGoogleCalendarSync('${esc(card.name)}', '${esc(line)}', '${rawDateMatch[1]}', '${rawDateMatch[2] || ''}')" title="구글 카렌더에 일정 추가" class="text-[10px] bg-sky-100 hover:bg-sky-200 dark:bg-sky-900/60 dark:hover:bg-sky-800 text-sky-700 dark:text-sky-300 font-bold px-1.5 py-0.5 rounded-md flex items-center gap-0.5 shrink-0 transition">📅 캘린더</button>`;
+                    }
+                }
+
+                if (todoMatch) {
+                    const isChecked = todoMatch[1].toLowerCase() === 'x';
+                    const text = todoMatch[2];
+                    return `
+                        <div class="flex items-center gap-1.5 py-1 px-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/60 group/line transition">
+                            <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleTodoLine('${card.id}', ${lIdx})" class="w-3.5 h-3.5 accent-indigo-600 rounded cursor-pointer shrink-0">
+                            <span class="${isChecked ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-800 dark:text-slate-200'} font-medium text-xs flex-1 break-all">
+                                ${highlightText(text, keyword)}
+                            </span>
+                            ${gcalBtn}
+                            <div class="opacity-0 group-hover/line:opacity-100 flex items-center gap-1 transition shrink-0">
+                                <button onclick="editSingleMemoLine('${card.id}', ${lIdx})" title="이 행 수정" class="text-[10px] text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 px-1 py-0.5 rounded font-bold">✏️</button>
+                                <button onclick="deleteSingleMemoLine('${card.id}', ${lIdx})" title="이 행 삭제" class="text-[10px] text-rose-500 hover:text-rose-700 px-1 py-0.5 rounded font-bold">🗑</button>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    return `
+                        <div class="flex items-center justify-between gap-1.5 py-1 px-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/60 group/line transition">
+                            <span class="text-slate-800 dark:text-slate-200 font-medium text-xs flex-1 break-all">
+                                ${highlightText(line, keyword)}
+                            </span>
+                            ${gcalBtn}
+                            <div class="opacity-0 group-hover/line:opacity-100 flex items-center gap-1 transition shrink-0">
+                                <button onclick="editSingleMemoLine('${card.id}', ${lIdx})" title="이 행 수정" class="text-[10px] text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 px-1 py-0.5 rounded font-bold">✏️</button>
+                                <button onclick="deleteSingleMemoLine('${card.id}', ${lIdx})" title="이 행 삭제" class="text-[10px] text-rose-500 hover:text-rose-700 px-1 py-0.5 rounded font-bold">🗑</button>
+                            </div>
+                        </div>
+                    `;
+                }
+            }).join('');
+        }
+
+        // Edit or Delete Individual Memo Line
+        async function editSingleMemoLine(cardId, lineIdx) {
+            const spaceData = await getSpaceData(currentSpaceId);
+            if (!spaceData || !spaceData.cards) return;
+            const card = spaceData.cards.find(c => c.id === cardId);
+            if (!card || !card.memo) return;
+
+            const lines = card.memo.split('\n');
+            if (lines[lineIdx] !== undefined) {
+                const updated = prompt('해당 메모 행을 수정하세요:', lines[lineIdx]);
+                if (updated !== null) {
+                    lines[lineIdx] = updated;
+                    card.memo = lines.join('\n');
+                    await saveSpaceDataToDB(spaceData);
+                    renderPhotoCards(spaceData.cards);
+                }
+            }
+        }
+
+        async function deleteSingleMemoLine(cardId, lineIdx) {
+            const spaceData = await getSpaceData(currentSpaceId);
+            if (!spaceData || !spaceData.cards) return;
+            const card = spaceData.cards.find(c => c.id === cardId);
+            if (!card || !card.memo) return;
+
+            const lines = card.memo.split('\n');
+            if (lines[lineIdx] !== undefined) {
+                lines.splice(lineIdx, 1);
+                card.memo = lines.join('\n');
+                await saveSpaceDataToDB(spaceData);
+                renderPhotoCards(spaceData.cards);
+            }
+        }
+
+        // Toggle Inline Editing vs View Mode for Memo
+        function toggleMemoEditMode(cardId, isEditing) {
+            const viewEl = document.getElementById(`memoView_${cardId}`);
+            const editEl = document.getElementById(`memoEdit_${cardId}`);
+            if (isEditing) {
+                viewEl.classList.add('hidden');
+                editEl.classList.remove('hidden');
+                const textarea = document.getElementById(`memoTextarea_${cardId}`);
+                if (textarea) textarea.focus();
+            } else {
+                editEl.classList.add('hidden');
+                viewEl.classList.remove('hidden');
+            }
+        }
+
+        // Save Multi-line Memo Textarea Directly
+        async function saveCardMemoDirectly(cardId, newMemo) {
+            const spaceData = await getSpaceData(currentSpaceId);
+            if (!spaceData || !spaceData.cards) return;
+            const card = spaceData.cards.find(c => c.id === cardId);
+            if (card) {
+                card.memo = newMemo;
+                await saveSpaceDataToDB(spaceData);
+                renderPhotoCards(spaceData.cards);
+            }
+        }
+
+        // Multi-line Append Calendar Pickers & Quick Presets
+        async function appendDateTimeToMemo(cardId, dateTimeVal) {
+            if (!dateTimeVal) return;
+            const spaceData = await getSpaceData(currentSpaceId);
+            if (!spaceData || !spaceData.cards) return;
+            const card = spaceData.cards.find(c => c.id === cardId);
+            if (!card) return;
+
+            const [datePart, timePart] = dateTimeVal.split('T');
+            const timeFormatted = timePart ? ` ${timePart}` : '';
+            const timestampTag = `[${datePart}${timeFormatted}]`;
+
+            const currentMemo = card.memo ? card.memo.trim() : '';
+            card.memo = currentMemo ? `${currentMemo}\n[ ] ${timestampTag} 새 일정 항목` : `[ ] ${timestampTag} 새 일정 항목`;
+
+            await saveSpaceDataToDB(spaceData);
+            renderPhotoCards(spaceData.cards);
+        }
+
+        async function appendPresetDate(cardId, daysOffset) {
+            const target = new Date();
+            target.setDate(target.getDate() + daysOffset);
+            const yyyy = target.getFullYear();
+            const mm = String(target.getMonth() + 1).padStart(2, '0');
+            const dd = String(target.getDate()).padStart(2, '0');
+            await appendDateTimeToMemo(cardId, `${yyyy}-${mm}-${dd}T12:00`);
+        }
+
+        async function appendBlankLine(cardId, isTodo) {
+            const spaceData = await getSpaceData(currentSpaceId);
+            if (!spaceData || !spaceData.cards) return;
+            const card = spaceData.cards.find(c => c.id === cardId);
+            if (!card) return;
+
+            const linePrefix = isTodo ? '[ ] ' : '';
+            const currentMemo = card.memo ? card.memo.trim() : '';
+            card.memo = currentMemo ? `${currentMemo}\n${linePrefix}` : `${linePrefix}`;
+
+            await saveSpaceDataToDB(spaceData);
+            renderPhotoCards(spaceData.cards);
+            toggleMemoEditMode(cardId, true);
+        }
+
+        async function toggleTodoLine(cardId, lineIndex) {
+            const spaceData = await getSpaceData(currentSpaceId);
+            if (!spaceData || !spaceData.cards) return;
+            const card = spaceData.cards.find(c => c.id === cardId);
+            if (!card || !card.memo) return;
+
+            const lines = card.memo.split('\n');
+            if (lines[lineIndex] !== undefined) {
+                const todoMatch = lines[lineIndex].trim().match(/^\[([ xX])\]\s*(.*)/);
+                if (todoMatch) {
+                    const isChecked = todoMatch[1].toLowerCase() === 'x';
+                    lines[lineIndex] = `[${isChecked ? ' ' : 'x'}] ${todoMatch[2]}`;
+                    card.memo = lines.join('\n');
+                    await saveSpaceDataToDB(spaceData);
+                    renderPhotoCards(spaceData.cards);
+                }
+            }
+        }
+
+        // Data Storage Access
+        function getSpaceData(id) {
+            return new Promise((resolve) => {
+                if (!db) return resolve(memorySpaces[id] || null);
+                try {
+                    const req = db.transaction('spaces', 'readonly').objectStore('spaces').get(id);
+                    req.onsuccess = () => resolve(req.result || memorySpaces[id] || null);
+                    req.onerror = () => resolve(memorySpaces[id] || null);
+                } catch (e) { resolve(memorySpaces[id] || null); }
+            });
+        }
+
+        function getAllSpacesData() {
+            return new Promise((resolve) => {
+                if (!db) return resolve(Object.values(memorySpaces));
+                try {
+                    const req = db.transaction('spaces', 'readonly').objectStore('spaces').getAll();
+                    req.onsuccess = () => resolve(req.result || []);
+                    req.onerror = () => resolve(Object.values(memorySpaces));
+                } catch (e) { resolve(Object.values(memorySpaces)); }
+            });
+        }
+
+        function saveSpaceDataToDB(spaceObj) {
+            memorySpaces[spaceObj.id] = spaceObj;
+            return new Promise((resolve) => {
+                if (!db) { updateStorageUsage(); return resolve(true); }
+                try {
+                    const tx = db.transaction('spaces', 'readwrite');
+                    const req = tx.objectStore('spaces').put(spaceObj);
+                    req.onsuccess = () => { updateStorageUsage(); resolve(true); };
+                    req.onerror = () => resolve(false);
+                } catch (e) { resolve(false); }
+            });
+        }
+
+        async function loadAllExistingData() {
+            for (const space of DEFAULT_SPACES) {
+                const data = await getSpaceData(space.id);
+                if (!data) {
+                    const defaultCards = Array.from({ length: 6 }, (_, i) => ({
+                        id: 'card_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+                        image: null,
+                        memo: i === 0 ? '[ ] [2026-11-01 14:00] 정기 교체\n[x] 봄맞이 대청소 완료\n일반 메모 줄바꿈 지원' : '',
+                        tags: i === 0 ? '#중요' : '',
+                        files: [],
+                        isMain: i === 0
+                    }));
+                    const defaultData = { id: space.id, name: space.name, tags: '#정리,#스마트홈', cards: defaultCards };
+                    await saveSpaceDataToDB(defaultData);
+                }
+            }
+        }
+
+        async function loadCustomSpaces() {
+            const all = await getAllSpacesData();
+            const list = [];
+            DEFAULT_SPACES.forEach(d => {
+                const found = all.find(x => x.id === d.id);
+                list.push({ id: d.id, name: found ? found.name : d.name, colorClass: d.colorClass });
+            });
+            all.filter(r => r.custom).forEach((r, i) => {
+                list.push({ id: r.id, name: r.name || '새 공간', custom: true, color: r.color || PALETTE[i % PALETTE.length] });
+            });
+            SPACES.length = 0;
+            SPACES.push(...list);
+        }
+
+        // Render Dashboard Spaces as Draggable / Resizable Cards
+        async function renderDashboard() {
+            const container = document.getElementById('dashboardView');
+            container.innerHTML = '';
+
+            const gap = 16, W = container.clientWidth || 1200;
+            const cols = W >= 1200 ? 3 : (W >= 640 ? 2 : 1);
+            const dw = Math.floor((W - gap * (cols + 1) - 16) / cols), dh = 280;
+
+            for (let index = 0; index < SPACES.length; index++) {
+                const space = SPACES[index];
+                const spaceData = await getSpaceData(space.id);
+                const cards = spaceData ? (spaceData.cards || []) : [];
+                const mainCard = cards.find(c => c.isMain && c.image) || cards.find(c => c.image);
+                const memoCount = cards.filter(c => c.memo && c.memo.trim() !== '').length;
+
+                const cardEl = document.createElement('div');
+                cardEl.className = `drag-card ${space.colorClass || ''} clay-card dash-card p-4 flex flex-col justify-between group relative overflow-hidden transition-shadow duration-300 bg-white dark:bg-[#1c2237]`;
+                cardEl.dataset.id = space.id;
+                if (space.color) cardEl.style.background = space.color;
+
+                cardEl.innerHTML = `
+                    <div class="dash-card-header flex justify-between items-center z-10 cursor-move border-b border-black/5 dark:border-white/5 pb-1.5 select-none" title="드래그하여 이동">
+                        <h2 class="text-xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2 pointer-events-none">
+                            <span>• ${esc(space.name)}</span>
+                        </h2>
+                        <span class="clay-btn bg-white/80 dark:bg-slate-800/80 backdrop-blur text-[10px] font-extrabold px-2.5 py-1 rounded-full text-slate-700 dark:text-slate-200 pointer-events-none">
+                            📷 ${cards.filter(c=>c.image).length} / 📝 ${memoCount}
+                        </span>
+                    </div>
+
+                    <div onclick="showDetail('${space.id}')" class="dash-img my-2 flex-1 rounded-2xl overflow-hidden bg-slate-100/60 dark:bg-black/40 border border-white/40 flex items-center justify-center relative shadow-inner cursor-pointer group-hover:border-indigo-400/50 transition">
+                        ${mainCard && mainCard.image ? `
+                            <img src="${mainCard.image}" class="w-full h-full object-contain p-1 group-hover:scale-105 transition duration-500">
+                            <span class="absolute top-2 left-2 bg-indigo-600 text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-md">★ 대표</span>
+                        ` : `
+                            <div class="text-slate-400 dark:text-slate-500 text-center text-xs p-2">
+                                <p class="text-2xl mb-1">🏡</p>
+                                <p class="font-bold text-[11px]">클릭하여 상세 관리</p>
+                            </div>
+                        `}
+                    </div>
+
+                    <div class="flex justify-between items-center text-xs font-bold text-slate-700 dark:text-slate-300 z-10 pt-1">
+                        <span class="truncate max-w-[160px] text-[11px]">${spaceData && spaceData.tags ? esc(spaceData.tags) : '#공간태그'}</span>
+                        <button onclick="showDetail('${space.id}')" class="clay-btn bg-white/80 dark:bg-slate-800/80 text-indigo-600 dark:text-indigo-400 px-2.5 py-1 rounded-xl text-[11px] font-black group-hover:scale-105 transition">
+                            상세 보기 →
+                        </button>
+                    </div>
+                `;
+
+                // Layout & Drag/Resize setup for desktop
+                if (!window.matchMedia('(max-width: 640px)').matches) {
+                    const savedLayout = spaceData ? spaceData.dashLayout : null;
+                    const L = savedLayout || { x: gap + (index % cols) * (dw + gap), y: gap + Math.floor(index / cols) * (dh + gap), w: dw, h: dh };
+                    Object.assign(cardEl.style, { left: L.x + 'px', top: L.y + 'px', width: L.w + 'px', height: L.h + 'px' });
+
+                    const head = cardEl.querySelector('.dash-card-header');
+                    head.addEventListener('pointerdown', e => startDashCardDrag(e, cardEl, 'move'));
+
+                    ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].forEach(d => {
+                        const h = document.createElement('div');
+                        h.className = 'rz rz-' + d;
+                        h.addEventListener('pointerdown', e => startDashCardDrag(e, cardEl, d));
+                        cardEl.appendChild(h);
+                    });
+                }
+
+                container.appendChild(cardEl);
+            }
+        }
+
+        // Dashboard Drag & Resize Handler
+        function startDashCardDrag(e, el, mode) {
+            if (e.button > 0) return;
+            e.preventDefault();
+            const dashView = document.getElementById('dashboardView');
+            dashView.classList.remove('no-scroll');
+
+            const sx = e.clientX, sy = e.clientY;
+            const r0 = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
+            const spaceId = el.dataset.id, minW = 220, minH = 200;
+            el.style.zIndex = ++zTop;
+
+            const move = (ev) => {
+                const dx = ev.clientX - sx, dy = ev.clientY - sy;
+                let { x, y, w, h } = r0;
+                if (mode === 'move') {
+                    x = Math.max(0, x + dx); y = Math.max(0, y + dy);
+                } else {
+                    if (mode.includes('e')) w = Math.max(minW, r0.w + dx);
+                    if (mode.includes('s')) h = Math.max(minH, r0.h + dy);
+                    if (mode.includes('w')) { w = Math.max(minW, r0.w - dx); x = r0.x + r0.w - w; }
+                    if (mode.includes('n')) { h = Math.max(minH, r0.h - dy); y = r0.y + r0.h - h; }
+                }
+                Object.assign(el.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+            };
+
+            const up = async () => {
+                window.removeEventListener('pointermove', move);
+                window.removeEventListener('pointerup', up);
+                const spaceData = await getSpaceData(spaceId) || { id: spaceId, name: SPACES.find(s=>s.id===spaceId)?.name || '공간' };
+                spaceData.dashLayout = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
+                await saveSpaceDataToDB(spaceData);
+            };
+            window.addEventListener('pointermove', move);
+            window.addEventListener('pointerup', up);
+        }
+
+        // Auto Align Dashboard Cards
+        async function arrangeDashCards() {
+            const dashView = document.getElementById('dashboardView');
+            const cardElements = [...dashView.querySelectorAll(':scope > .drag-card')];
+            const N = cardElements.length;
+            if (!N || window.matchMedia('(max-width: 640px)').matches) return;
+
+            dashView.classList.add('arranging');
+            dashView.classList.add('no-scroll');
+
+            const containerW = dashView.clientWidth || 1200;
+            const containerH = dashView.clientHeight || 700;
+            const padding = 16;
+            const availableW = Math.max(200, containerW - padding * 2);
+            const availableH = Math.max(200, containerH - padding * 2);
+
+            const BASE_RATIO = 320 / 280;
+            let bestFit = null;
+
+            for (let cols = 1; cols <= N; cols++) {
+                const rows = Math.ceil(N / cols);
+                const gapX = 16, gapY = 16;
+
+                let cardW = (availableW - (cols - 1) * gapX) / cols;
+                let cardH = cardW / BASE_RATIO;
+
+                if ((cardH * rows + (rows - 1) * gapY) > availableH) {
+                    cardH = (availableH - (rows - 1) * gapY) / rows;
+                    cardW = cardH * BASE_RATIO;
+                }
+
+                const totalW = cols * cardW + (cols - 1) * gapX;
+                const totalH = rows * cardH + (rows - 1) * gapY;
+                const area = totalW * totalH;
+
+                if (!bestFit || area > bestFit.area) {
+                    bestFit = {
+                        cols, rows, cardW: Math.max(200, cardW), cardH: Math.max(180, cardH),
+                        gapX, gapY, totalW, totalH, area
+                    };
+                }
+            }
+
+            const startX = padding + Math.max(0, (availableW - bestFit.totalW) / 2);
+            const startY = padding + Math.max(0, (availableH - bestFit.totalH) / 2);
+
+            for (let idx = 0; idx < cardElements.length; idx++) {
+                const el = cardElements[idx];
+                const col = idx % bestFit.cols;
+                const row = Math.floor(idx / bestFit.cols);
+
+                const x = Math.round(startX + col * (bestFit.cardW + bestFit.gapX));
+                const y = Math.round(startY + row * (bestFit.cardH + bestFit.gapY));
+                const w = Math.round(bestFit.cardW);
+                const h = Math.round(bestFit.cardH);
+
+                el.style.left = x + 'px';
+                el.style.top = y + 'px';
+                el.style.width = w + 'px';
+                el.style.height = h + 'px';
+
+                const spaceData = await getSpaceData(el.dataset.id) || { id: el.dataset.id, name: SPACES.find(s=>s.id===el.dataset.id)?.name || '공간' };
+                spaceData.dashLayout = { x, y, w, h };
+                await saveSpaceDataToDB(spaceData);
+            }
+
+            setTimeout(() => dashView.classList.remove('arranging'), 350);
+        }
+
+        // Show Space Detail View
+        async function showDetail(spaceId) {
+            currentSpaceId = spaceId;
+            activeTagFilter = null;
+            const space = SPACES.find(s => s.id === spaceId);
+            const spaceData = await getSpaceData(spaceId);
+
+            document.getElementById('dashboardView').classList.add('hidden');
+            document.getElementById('detailView').classList.remove('hidden');
+            document.getElementById('backBtn').classList.remove('hidden');
+            document.getElementById('dashArrangeBtn').classList.add('hidden');
+            document.getElementById('pageTitle').innerText = `${space.name} 3D 공간`;
+            document.getElementById('detailSpaceTitle').innerText = `🏠 ${space.name} 공간 상세`;
+            document.getElementById('spaceTagsInput').value = spaceData ? (spaceData.tags || '') : '';
+
+            renderTagCloud(spaceData ? spaceData.cards : []);
+            renderPhotoCards(spaceData ? spaceData.cards : []);
+        }
+
+        function showDashboard() {
+            currentSpaceId = null;
+            activeTagFilter = null;
+            document.getElementById('photoCardsGrid').classList.remove('no-scroll');
+            document.getElementById('detailView').classList.add('hidden');
+            document.getElementById('dashboardView').classList.remove('hidden');
+            document.getElementById('backBtn').classList.add('hidden');
+            document.getElementById('dashArrangeBtn').classList.remove('hidden');
+            document.getElementById('pageTitle').innerText = '🏠 스마트 해피홈 3D';
+            renderDashboard();
+        }
+
+        // Render Tag Cloud & Filter Chips
+        function renderTagCloud(cards) {
+            const container = document.getElementById('tagCloudBar');
+            container.innerHTML = '';
+
+            const tagSet = new Set();
+            cards.forEach(c => {
+                if (c.tags) {
+                    c.tags.split(',').forEach(t => {
+                        const trimmed = t.trim();
+                        if (trimmed) tagSet.add(trimmed);
+                    });
+                }
+            });
+
+            if (tagSet.size === 0) {
+                container.innerHTML = `<span class="text-slate-400 text-[11px]">등록된 카드 태그가 없습니다. (예: #중요, #필터)</span>`;
+                return;
+            }
+
+            const allBtn = document.createElement('button');
+            allBtn.className = `clay-btn px-3 py-1 rounded-xl text-[11px] font-bold ${!activeTagFilter ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200'}`;
+            allBtn.innerText = '전체 보기';
+            allBtn.onclick = () => { activeTagFilter = null; renderTagCloud(cards); renderPhotoCards(cards); };
+            container.appendChild(allBtn);
+
+            tagSet.forEach(tag => {
+                const btn = document.createElement('button');
+                const isActive = activeTagFilter === tag;
+                btn.className = `clay-btn px-3 py-1 rounded-xl text-[11px] font-bold ${isActive ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200'}`;
+                btn.innerText = tag;
+                btn.onclick = () => {
+                    activeTagFilter = isActive ? null : tag;
+                    renderTagCloud(cards);
+                    renderPhotoCards(cards);
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        // Render Photo Cards with Enhanced Multi-line Memo Toolbar
+        function renderPhotoCards(cards) {
+            const grid = document.getElementById('photoCardsGrid');
+            grid.innerHTML = '';
+
+            const filteredCards = cards.filter(c => {
+                if (!activeTagFilter) return true;
+                return c.tags && c.tags.split(',').map(t => t.trim()).includes(activeTagFilter);
+            });
+
+            const gap = 14, W = grid.clientWidth || 1000;
+            const cols = W >= 1100 ? 3 : (W >= 640 ? 2 : 1);
+            const dw = Math.floor((W - gap * (cols + 1) - 8) / cols), dh = 340;
+
+            filteredCards.forEach((card, index) => {
+                const cardEl = document.createElement('div');
+                cardEl.className = 'drag-card clay-card p-3 flex flex-col justify-between relative bg-white dark:bg-[#1c2237]';
+                
+                const filesListHtml = (card.files && card.files.length > 0) ? card.files.map((file, fIdx) => `
+                    <div class="flex items-center justify-between bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-lg text-[10px]">
+                        <a href="${file.data}" download="${file.name}" class="truncate max-w-[120px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline">📎 ${esc(file.name)}</a>
+                        <button onclick="deleteCardFile('${card.id}', ${fIdx})" class="text-rose-500 font-black ml-1 hover:text-rose-700">×</button>
+                    </div>
+                `).join('') : '<span class="text-[10px] text-slate-400 italic">첨부파일 없음</span>';
+
+                cardEl.innerHTML = `
+                    <div class="card-header flex items-center justify-between mb-2 border-b border-slate-100 dark:border-slate-800 pb-1.5 shrink-0 select-none" ondblclick="toggleMaxCard('${card.id}')" title="더블클릭 시 전체화면 토글">
+                        <span class="text-xs font-black text-slate-700 dark:text-slate-200 truncate flex-1 pointer-events-none">${esc(card.name || '카드 #' + (index + 1))}</span>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button onclick="renameCard('${card.id}')" title="카드 이름 변경" class="clay-btn text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-1.5 py-0.5 rounded-lg font-bold">✏️</button>
+                            <button onclick="toggleMaxCard('${card.id}')" title="최대화/복원" class="clay-btn text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-1.5 py-0.5 rounded-lg font-bold">⛶</button>
+                            <button onclick="setMainCard('${card.id}')" class="clay-btn text-[10px] px-2 py-0.5 rounded-lg font-bold ${card.isMain ? 'bg-amber-400 text-slate-900' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">
+                                ${card.isMain ? '★ 대표' : '☆ 대표'}
+                            </button>
+                            <button onclick="deleteCard('${card.id}')" class="clay-btn text-[10px] bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 px-1.5 py-0.5 rounded-lg font-bold">삭제</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1 min-h-0">
+                        <!-- Photo Upload Area -->
+                        <div class="photo-area relative bg-slate-100 dark:bg-slate-800/60 border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl overflow-hidden flex flex-col items-center justify-center group h-full min-h-[120px]">
+                            ${card.image ? `
+                                <img src="${card.image}" class="w-full h-full object-contain p-1">
+                                <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition flex flex-col items-center justify-center gap-2 p-2">
+                                    <button onclick="triggerCameraInput('${card.id}')" class="clay-btn bg-indigo-600 text-white text-[10px] font-bold px-3 py-1.5 rounded-xl w-full">📷 카메라 촬영</button>
+                                    <button onclick="triggerFileInput('${card.id}')" class="clay-btn bg-white text-slate-800 text-[10px] font-bold px-3 py-1.5 rounded-xl w-full">📁 앨범 선택</button>
+                                </div>
+                            ` : `
+                                <div class="flex flex-col items-center justify-center p-2 text-center gap-2">
+                                    <button onclick="triggerCameraInput('${card.id}')" class="clay-btn bg-indigo-600 text-white text-[10px] font-bold px-3 py-1.5 rounded-xl shadow">📷 촬영하기</button>
+                                    <button onclick="triggerFileInput('${card.id}')" class="clay-btn bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10px] font-bold px-3 py-1.5 rounded-xl">📁 사진 선택</button>
+                                </div>
+                            `}
+                            <input type="file" id="fileInput_${card.id}" accept="image/*" onchange="handleImageUpload(event, '${card.id}')" class="hidden">
+                            <input type="file" id="cameraInput_${card.id}" accept="image/*" capture="environment" onchange="handleImageUpload(event, '${card.id}')" class="hidden">
+                        </div>
+
+                        <!-- Multi-line Continuous Memo & Calendar Toolbar Area -->
+                        <div class="memo-area flex flex-col h-full min-h-[120px] relative">
+                            <!-- Quick Continuous Line Toolbar -->
+                            <div class="mb-1 flex flex-wrap items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+                                <input type="datetime-local" id="dtPicker_${card.id}" onchange="appendDateTimeToMemo('${card.id}', this.value)" 
+                                       class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-1 py-0.5 text-[9px] font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 w-28 shrink-0" title="일정 날짜 및 시간 선택">
+                                <button onclick="appendPresetDate('${card.id}', 0)" title="오늘 일정" class="clay-btn text-[9px] bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 px-1 py-0.5 rounded-md font-black">오늘</button>
+                                <button onclick="appendPresetDate('${card.id}', 1)" title="내일 일정" class="clay-btn text-[9px] bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 px-1 py-0.5 rounded-md font-bold">내일</button>
+                                <button onclick="appendPresetDate('${card.id}', 7)" title="+1주일 후" class="clay-btn text-[9px] bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 px-1 py-0.5 rounded-md font-bold">+1주</button>
+                                <button onclick="appendBlankLine('${card.id}', true)" title="체크박스 행 추가" class="clay-btn text-[9px] bg-emerald-500 text-white px-1.5 py-0.5 rounded-md font-black">+☑</button>
+                            </div>
+
+                            <!-- Lined Memo View Mode -->
+                            <div id="memoView_${card.id}" class="flex-1 bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-2 text-xs overflow-y-auto relative flex flex-col justify-between">
+                                <div class="space-y-0.5 flex-1">
+                                    ${renderLinedMemoContent(card)}
+                                </div>
+                                <div class="mt-2 pt-1 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center shrink-0">
+                                    <span class="text-[9px] font-bold text-slate-400">엔터로 자유롭게 줄바꿈 입력 가능</span>
+                                    <button onclick="toggleMemoEditMode('${card.id}', true)" class="clay-btn text-[10px] bg-indigo-600 text-white px-2 py-0.5 rounded-lg font-bold">✏️ 메모 편집</button>
+                                </div>
+                            </div>
+
+                            <!-- Multi-line Textarea Edit Mode -->
+                            <div id="memoEdit_${card.id}" class="hidden flex-1 flex flex-col bg-white dark:bg-slate-900 border border-indigo-400 rounded-2xl p-2 shadow-md">
+                                <textarea id="memoTextarea_${card.id}" 
+                                          class="w-full flex-1 bg-transparent text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none resize-none leading-relaxed" 
+                                          placeholder="행마다 자유롭게 입력하세요.&#10;-[ ] 체크박스 항목&#10;-[2026-10-20 14:00] 일정 항목">${esc(card.memo || '')}</textarea>
+                                <div class="flex justify-end gap-1.5 mt-1 pt-1 border-t border-slate-100 dark:border-slate-800">
+                                    <button onclick="toggleMemoEditMode('${card.id}', false)" class="clay-btn text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 px-2 py-0.5 rounded-lg font-bold">취소</button>
+                                    <button onclick="saveCardMemoDirectly('${card.id}', document.getElementById('memoTextarea_${card.id}').value)" class="clay-btn text-[10px] bg-indigo-600 text-white px-2 py-0.5 rounded-lg font-bold">저장</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tags & File Attachment Controls -->
+                    <div class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-1.5 shrink-0">
+                        <div class="flex items-center gap-2">
+                            <input type="text" value="${esc(card.tags || '')}" onchange="updateCardTags('${card.id}', this.value)" placeholder="카드 태그 (#중요, #필터)" 
+                                   class="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2 py-1 text-[10px] w-full font-bold focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-[10px] font-extrabold text-slate-500">📎 첨부파일</span>
+                            <button onclick="triggerDocFileInput('${card.id}')" class="clay-btn text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-2 py-0.5 rounded-lg font-bold">+ 파일 추가</button>
+                            <input type="file" id="docFileInput_${card.id}" onchange="handleFileUpload(event, '${card.id}')" class="hidden">
+                        </div>
+                        <div class="flex flex-wrap gap-1 max-h-10 overflow-y-auto">
+                            ${filesListHtml}
+                        </div>
+                    </div>
+                `;
+
+                cardEl.dataset.id = card.id;
+                
+                // Drag & Resize positioning logic
+                if (!window.matchMedia('(max-width: 640px)').matches) {
+                    const L = card.layout || { x: gap + (index % cols) * (dw + gap), y: gap + Math.floor(index / cols) * (dh + gap), w: dw, h: dh };
+                    Object.assign(cardEl.style, { left: L.x + 'px', top: L.y + 'px', width: L.w + 'px', height: L.h + 'px' });
+                    
+                    const head = cardEl.firstElementChild;
+                    head.style.cursor = 'move';
+                    head.addEventListener('pointerdown', e => { if (!e.target.closest('button')) startCardDrag(e, cardEl, 'move'); });
+                    
+                    ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].forEach(d => {
+                        const h = document.createElement('div');
+                        h.className = 'rz rz-' + d;
+                        h.addEventListener('pointerdown', e => startCardDrag(e, cardEl, d));
+                        cardEl.appendChild(h);
+                    });
+                }
+
+                grid.appendChild(cardEl);
+            });
+        }
+
+        async function updateCardTags(cardId, newTags) {
+            const spaceData = await getSpaceData(currentSpaceId);
+            if (!spaceData || !spaceData.cards) return;
+            const card = spaceData.cards.find(c => c.id === cardId);
+            if (card) {
+                card.tags = newTags;
+                await saveSpaceDataToDB(spaceData);
+                renderTagCloud(spaceData.cards);
+            }
+        }
+
+        // Global Search & Live Filter
+        async function handleSearch(keyword) {
+            activeSearchQuery = keyword;
+            const resultsContainer = document.getElementById('searchResults');
+            const trimmed = keyword.trim().toLowerCase();
+
+            if (!trimmed) {
+                resultsContainer.classList.add('hidden');
+                if (currentSpaceId) {
+                    const spaceData = await getSpaceData(currentSpaceId);
+                    renderPhotoCards(spaceData ? spaceData.cards : []);
+                }
+                return;
+            }
+
+            const allSpaces = await getAllSpacesData();
+            const matches = [];
+
+            allSpaces.forEach(space => {
+                const spaceNameMatch = space.name.toLowerCase().includes(trimmed);
+                const tagMatch = space.tags && space.tags.toLowerCase().includes(trimmed);
+
+                (space.cards || []).forEach((card, idx) => {
+                    const memoMatch = card.memo && card.memo.toLowerCase().includes(trimmed);
+                    const cardTagMatch = card.tags && card.tags.toLowerCase().includes(trimmed);
+                    const cardNameMatch = card.name && card.name.toLowerCase().includes(trimmed);
+
+                    if (spaceNameMatch || tagMatch || memoMatch || cardTagMatch || cardNameMatch) {
+                        matches.push({
+                            spaceId: space.id,
+                            spaceName: space.name,
+                            cardIdx: idx + 1,
+                            memoSnippet: card.memo || '(메모 없음)',
+                            image: card.image
+                        });
+                    }
+                });
+            });
+
+            if (currentSpaceId) {
+                const spaceData = await getSpaceData(currentSpaceId);
+                renderPhotoCards(spaceData ? spaceData.cards : []);
+            }
+
+            if (matches.length === 0) {
+                resultsContainer.innerHTML = `<div class="p-3 text-xs text-slate-400 text-center font-bold">검색 결과가 없습니다.</div>`;
+            } else {
+                resultsContainer.innerHTML = matches.map(m => `
+                    <div onclick="navigateToSearchResult('${m.spaceId}')" class="p-3 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer flex items-center gap-3 transition">
+                        <div class="w-10 h-10 rounded-xl bg-slate-200 dark:bg-slate-700 overflow-hidden flex-shrink-0 flex items-center justify-center text-base">
+                            ${m.image ? `<img src="${m.image}" class="w-full h-full object-cover">` : '📷'}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="text-xs font-black text-indigo-600 dark:text-indigo-400">${esc(m.spaceName)} (카드 #${m.cardIdx})</div>
+                            <div class="text-[11px] text-slate-600 dark:text-slate-300 truncate font-medium">${highlightText(m.memoSnippet, trimmed)}</div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            resultsContainer.classList.remove('hidden');
+        }
+
+        function navigateToSearchResult(spaceId) {
+            document.getElementById('searchResults').classList.add('hidden');
+            showDetail(spaceId);
+        }
+
+        // Mobile Touch Swipe Gesture Support
+        function setupTouchSwipe() {
+            let touchStartX = 0;
+            let touchEndX = 0;
+            const detailView = document.getElementById('detailView');
+
+            detailView.addEventListener('touchstart', e => {
+                touchStartX = e.changedTouches[0].screenX;
+            }, { passive: true });
+
+            detailView.addEventListener('touchend', e => {
+                touchEndX = e.changedTouches[0].screenX;
+                handleSwipeGesture();
+            }, { passive: true });
+
+            function handleSwipeGesture() {
+                const diffX = touchEndX - touchStartX;
+                if (Math.abs(diffX) < 70) return;
+
+                const currentIdx = SPACES.findIndex(s => s.id === currentSpaceId);
+                if (currentIdx === -1) return;
+
+                if (diffX < 0 && currentIdx < SPACES.length - 1) {
+                    showDetail(SPACES[currentIdx + 1].id);
+                } else if (diffX > 0 && currentIdx > 0) {
+                    showDetail(SPACES[currentIdx - 1].id);
+                }
+            }
+        }
+
+        /**
+         * 3D Card Auto-Fit Grid Rearrange Functionality
+         * Scaled to fit 100% of cards in view without scrollbars on any screen (28" included)
+         */
+        async function arrangeCards() {
+            const grid = document.getElementById('photoCardsGrid');
+            const cardElements = [...grid.querySelectorAll(':scope > .drag-card')];
+            const N = cardElements.length;
+            if (!N || window.matchMedia('(max-width: 640px)').matches) return;
+
+            grid.classList.add('arranging');
+            grid.classList.add('no-scroll');
+
+            // 1. Measure exact available view area inside canvas container
+            const containerW = grid.clientWidth || 1200;
+            const containerH = grid.clientHeight || 700;
+            const padding = 16;
+            const availableW = Math.max(200, containerW - padding * 2);
+            const availableH = Math.max(200, containerH - padding * 2);
+
+            // 2. Base reference aspect ratio for standard cards
+            const BASE_RATIO = 340 / 320;
+
+            // 3. Test various column combinations (1 to N) to find optimal grid fit within viewport
+            let bestBestFit = null;
+
+            for (let cols = 1; cols <= N; cols++) {
+                const rows = Math.ceil(N / cols);
+                const gapX = 14;
+                const gapY = 14;
+
+                let cardW = (availableW - (cols - 1) * gapX) / cols;
+                let cardH = cardW / BASE_RATIO;
+
+                if ((cardH * rows + (rows - 1) * gapY) > availableH) {
+                    cardH = (availableH - (rows - 1) * gapY) / rows;
+                    cardW = cardH * BASE_RATIO;
+                }
+
+                const totalGridWidth = cols * cardW + (cols - 1) * gapX;
+                const totalGridHeight = rows * cardH + (rows - 1) * gapY;
+                const areaCoverage = totalGridWidth * totalGridHeight;
+
+                if (!bestBestFit || areaCoverage > bestBestFit.areaCoverage) {
+                    bestBestFit = {
+                        cols,
+                        rows,
+                        cardW: Math.max(160, cardW),
+                        cardH: Math.max(160, cardH),
+                        gapX,
+                        gapY,
+                        totalGridWidth,
+                        totalGridHeight,
+                        areaCoverage
+                    };
+                }
+            }
+
+            // 4. Center the layout neatly inside canvas
+            const startX = padding + Math.max(0, (availableW - bestBestFit.totalGridWidth) / 2);
+            const startY = padding + Math.max(0, (availableH - bestBestFit.totalGridHeight) / 2);
+
+            const spaceData = await getSpaceData(currentSpaceId);
+
+            // 5. Apply positions & sizes cleanly
+            cardElements.forEach((el, idx) => {
+                const col = idx % bestBestFit.cols;
+                const row = Math.floor(idx / bestBestFit.cols);
+
+                const x = Math.round(startX + col * (bestBestFit.cardW + bestBestFit.gapX));
+                const y = Math.round(startY + row * (bestBestFit.cardH + bestBestFit.gapY));
+                const w = Math.round(bestBestFit.cardW);
+                const h = Math.round(bestBestFit.cardH);
+
+                el.style.left = x + 'px';
+                el.style.top = y + 'px';
+                el.style.width = w + 'px';
+                el.style.height = h + 'px';
+
+                if (spaceData && spaceData.cards) {
+                    const card = spaceData.cards.find(c => c.id === el.dataset.id);
+                    if (card) card.layout = { x, y, w, h };
+                }
+            });
+
+            if (spaceData) await saveSpaceDataToDB(spaceData);
+            setTimeout(() => grid.classList.remove('arranging'), 350);
+        }
+
+        // Drag & Resize Handlers
+        let zTop = 20;
+        function startCardDrag(e, el, mode) {
+            if (e.button > 0) return;
+            e.preventDefault();
+            const grid = document.getElementById('photoCardsGrid');
+            grid.classList.remove('no-scroll');
+
+            const sx = e.clientX, sy = e.clientY;
+            const r0 = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
+            const sid = currentSpaceId, minW = 160, minH = 160;
+            el.style.zIndex = ++zTop;
+
+            const move = (ev) => {
+                const dx = ev.clientX - sx, dy = ev.clientY - sy;
+                let { x, y, w, h } = r0;
+                if (mode === 'move') {
+                    x = Math.max(0, x + dx); y = Math.max(0, y + dy);
+                } else {
+                    if (mode.includes('e')) w = Math.max(minW, r0.w + dx);
+                    if (mode.includes('s')) h = Math.max(minH, r0.h + dy);
+                    if (mode.includes('w')) { w = Math.max(minW, r0.w - dx); x = r0.x + r0.w - w; }
+                    if (mode.includes('n')) { h = Math.max(minH, r0.h - dy); y = r0.y + r0.h - h; }
+                }
+                Object.assign(el.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+            };
+
+            const up = async () => {
+                window.removeEventListener('pointermove', move);
+                window.removeEventListener('pointerup', up);
+                const d = await getSpaceData(sid);
+                const c = d && d.cards.find(x => x.id === el.dataset.id);
+                if (c) {
+                    c.layout = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
+                    await saveSpaceDataToDB(d);
+                }
+            };
+            window.addEventListener('pointermove', move);
+            window.addEventListener('pointerup', up);
+        }
+
+        // Card Maximize Toggle
+        function toggleMaxCard(cardId) {
+            const el = document.querySelector(`#photoCardsGrid > [data-id="${cardId}"]`);
+            if (!el) return;
+            el.classList.toggle('card-max');
+        }
+
+        // Standard Utility Actions
+        async function addNewSpace() {
+            const name = (prompt('새 공간 이름을 입력하세요') || '').trim().slice(0, 20);
+            if (!name) return;
+            const id = 'custom_' + Date.now();
+            const cards = Array.from({ length: 4 }, (_, i) => ({
+                id: 'card_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+                image: null, memo: '', tags: '', files: [], isMain: i === 0
+            }));
+            const color = PALETTE[SPACES.filter(x => x.custom).length % PALETTE.length];
+            await saveSpaceDataToDB({ id, name, tags: '', cards, custom: true, color });
+            SPACES.push({ id, name, custom: true, color });
+            renderDashboard();
+        }
+
+        async function renameSpace() {
+            const sp = SPACES.find(s => s.id === currentSpaceId);
+            if (!sp) return;
+            const name = (prompt('공간 이름 수정', sp.name) || '').trim().slice(0, 20);
+            if (!name) return;
+            const d = await getSpaceData(sp.id);
+            if (!d) return;
+            d.name = name;
+            await saveSpaceDataToDB(d);
+            sp.name = name;
+            document.getElementById('pageTitle').innerText = `${name} 3D 공간`;
+            document.getElementById('detailSpaceTitle').innerText = `🏠 ${name} 공간 상세`;
+        }
+
+        async function deleteSpace() {
+            const sp = SPACES.find(s => s.id === currentSpaceId);
+            if (!sp || !confirm(`'${sp.name}' 공간을 삭제하시겠습니까?`)) return;
+            if (db) {
+                const tx = db.transaction('spaces', 'readwrite');
+                tx.objectStore('spaces').delete(sp.id);
+            }
+            delete memorySpaces[sp.id];
+            SPACES.splice(SPACES.indexOf(sp), 1);
+            showDashboard();
+        }
+
+        async function addNewCard() {
+            const spaceData = await getSpaceData(currentSpaceId);
+            if (spaceData && spaceData.cards) {
+                spaceData.cards.push({
+                    id: 'card_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+                    image: null, memo: '', tags: '', files: [], isMain: false
+                });
+                await saveSpaceDataToDB(spaceData);
+                renderPhotoCards(spaceData.cards);
+            }
+        }
+
+        async function setMainCard(cardId) {
+            const spaceData = await getSpaceData(currentSpaceId);
+            if (spaceData && spaceData.cards) {
+                spaceData.cards.forEach(c => c.isMain = (c.id === cardId));
+                await saveSpaceDataToDB(spaceData);
+                renderPhotoCards(spaceData.cards);
+            }
+        }
+
+        async function deleteCard(cardId) {
+            if (!confirm('이 카드를 삭제하시겠습니까?')) return;
+            const spaceData = await getSpaceData(currentSpaceId);
+            if (spaceData && spaceData.cards) {
+                spaceData.cards = spaceData.cards.filter(c => c.id !== cardId);
+                await saveSpaceDataToDB(spaceData);
+                renderPhotoCards(spaceData.cards);
+            }
+        }
+
+        async function renameCard(cardId) {
+            const spaceData = await getSpaceData(currentSpaceId);
+            if (!spaceData) return;
+            const card = spaceData.cards.find(c => c.id === cardId);
+            if (!card) return;
+            const newName = prompt('카드 이름 변경', card.name || '');
+            if (newName !== null) {
+                card.name = newName.trim();
+                await saveSpaceDataToDB(spaceData);
+                renderPhotoCards(spaceData.cards);
+            }
+        }
+
+        async function saveSpaceTags() {
+            const tags = document.getElementById('spaceTagsInput').value;
+            const spaceData = await getSpaceData(currentSpaceId);
+            if (spaceData) {
+                spaceData.tags = tags;
+                await saveSpaceDataToDB(spaceData);
+            }
+        }
+
+        // Image & File Triggers
+        function triggerFileInput(id) { document.getElementById(`fileInput_${id}`).click(); }
+        function triggerCameraInput(id) { document.getElementById(`cameraInput_${id}`).click(); }
+        function triggerDocFileInput(id) { document.getElementById(`docFileInput_${id}`).click(); }
+
+        function handleImageUpload(e, cardId) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (event) => {
+                const spaceData = await getSpaceData(currentSpaceId);
+                const card = spaceData && spaceData.cards.find(c => c.id === cardId);
+                if (card) {
+                    card.image = event.target.result;
+                    await saveSpaceDataToDB(spaceData);
+                    renderPhotoCards(spaceData.cards);
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleFileUpload(e, cardId) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (event) => {
+                const spaceData = await getSpaceData(currentSpaceId);
+                const card = spaceData && spaceData.cards.find(c => c.id === cardId);
+                if (card) {
+                    if (!card.files) card.files = [];
+                    card.files.push({ name: file.name, data: event.target.result });
+                    await saveSpaceDataToDB(spaceData);
+                    renderPhotoCards(spaceData.cards);
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function deleteCardFile(cardId, fIdx) {
+            const spaceData = await getSpaceData(currentSpaceId);
+            const card = spaceData && spaceData.cards.find(c => c.id === cardId);
+            if (card && card.files) {
+                card.files.splice(fIdx, 1);
+                await saveSpaceDataToDB(spaceData);
+                renderPhotoCards(spaceData.cards);
+            }
+        }
+
+        // Backup Export/Import & Storage Estimate
+        async function updateStorageUsage() {
+            if (navigator.storage && navigator.storage.estimate) {
+                const { usage, quota } = await navigator.storage.estimate();
+                const usageMB = (usage / (1024 * 1024)).toFixed(2);
+                const quotaGB = (quota / (1024 * 1024 * 1024)).toFixed(2);
+                const percent = ((usage / quota) * 100).toFixed(2);
+                document.getElementById('storageUsage').innerText = `${usageMB} MB / ${quotaGB} GB`;
+                document.getElementById('storagePercent').innerText = `${percent}%`;
+                document.getElementById('storageProgressBar').style.width = `${Math.min(percent, 100)}%`;
+            }
+        }
+
+        async function exportData() {
+            const allData = await getAllSpacesData();
+            const blob = new Blob([JSON.stringify(allData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `SmartHappyHome_3D_Backup_${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function importData(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (ev) => {
+                try {
+                    const imported = JSON.parse(ev.target.result);
+                    if (Array.isArray(imported)) {
+                        for (const item of imported) await saveSpaceDataToDB(item);
+                        await loadCustomSpaces();
+                        alert('백업 데이터가 성공적으로 복원되었습니다!');
+                        renderDashboard();
+                        if (currentSpaceId) showDetail(currentSpaceId);
+                    }
+                } catch (err) {
+                    alert('올바른 백업 JSON 파일이 아닙니다.');
+                }
+            };
+            reader.readAsText(file);
+        }
+    </script>
 </body>
 </html>
