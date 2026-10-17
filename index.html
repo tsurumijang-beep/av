@@ -28,7 +28,17 @@
         * {
             box-sizing: border-box;
             font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
-            user-select: none;
+            user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+        }
+        input, textarea { -webkit-user-select: text; user-select: text; }
+        html { touch-action: manipulation; }
+        @supports (height: 100dvh) { body.h-screen { height: 100dvh; } }
+        .vh-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+        @media (hover: none) {
+            .drag-card:hover { outline: none; }
+            .line-actions { opacity: 1 !important; }
+            .photo-overlay { opacity: 1 !important; background: linear-gradient(transparent 55%, rgba(0,0,0,.6)) !important; flex-direction: row !important; align-items: flex-end !important; justify-content: center !important; pointer-events: none; }
+            .photo-overlay > * { pointer-events: auto; width: auto !important; flex: 1; }
         }
 
         /* 3D Claymorphism & Soft 3D Pastel Shadows */
@@ -125,22 +135,50 @@
         mark.hl { background-color: #fef08a; color: #0f172a; border-radius: 4px; padding: 0 4px; font-weight: bold; }
         .dark mark.hl { background-color: #facc15; color: #020617; }
 
-        /* Mobile Adjustments */
-        @media (max-width: 640px) {
-            #photoCardsGrid, #dashboardView { display: flex !important; flex-direction: column !important; gap: 16px !important; padding: 0 0 40px 0 !important; }
-            #photoCardsGrid > .drag-card, #dashboardView > .drag-card { position: relative !important; width: 100% !important; height: auto !important; left: 0 !important; top: 0 !important; }
+        /* Mobile Adjustments (phones & landscape phones) */
+        @media (max-width: 768px), (pointer: coarse) and (max-width: 900px) {
+            body.h-screen { height: auto !important; min-height: 100dvh; overflow: visible !important; }
+            header.app-header { position: sticky; top: 0; padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left)) !important; }
+            #importantNoteContainer { order: 3; flex-basis: 100%; margin: 0 !important; min-width: 0 !important; max-width: none !important; }
+            .app-header .ctl-row { order: 2; }
+            #dashArrangeBtn { display: none !important; }
+            main { overflow: visible !important; padding: 10px !important; }
+            #detailView:not(.hidden) { display: block; overflow: visible !important; }
+            #dashboardView.hidden { display: none !important; }
+            #dashboardView:not(.hidden) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0 !important; overflow: visible !important; background: none !important; border: 0 !important; }
+            #dashboardView > .drag-card { position: relative !important; left: auto !important; top: auto !important; width: auto !important; height: auto !important; min-width: 0 !important; min-height: 0 !important; padding: 10px; }
+            .dash-card-header h2 { font-size: 15px; }
+            .dash-card-header > span { display: none; }
+            .dash-img { aspect-ratio: 1 / 1; min-height: 0; }
+            .dash-more { display: none !important; }
+            #photoCardsGrid { display: flex !important; flex-direction: column; gap: 14px; padding: 0 0 24px !important; overflow: visible !important; background: none !important; border: 0 !important; }
+            #photoCardsGrid > .drag-card { position: relative !important; left: auto !important; top: auto !important; width: 100% !important; height: auto !important; min-width: 0 !important; min-height: 0 !important; overflow: visible; }
+            #photoCardsGrid > .drag-card.card-max { overflow-y: auto !important; padding: 12px !important; }
             .rz { display: none !important; }
+            .card-header { flex-wrap: wrap; row-gap: 6px; }
+            .card-header > span { flex-basis: 100%; font-size: 14px; }
+            .card-body-grid { grid-template-columns: 1fr !important; }
+            .photo-area { min-height: 220px; aspect-ratio: 4 / 3; }
+            .memo-area { min-height: 180px; }
+            .drag-card button, .drag-card label.clay-btn { min-height: 36px; font-size: 12px !important; padding: 6px 10px !important; }
+            input, textarea, select { font-size: 16px !important; }
+            .memo-area input[type=datetime-local] { width: 100% !important; }
+            textarea[id^=memoTextarea_] { min-height: 160px; }
+            .detail-actions { width: 100%; }
+            .detail-actions > * { flex: 1 1 30%; }
+            .detail-actions input { flex-basis: 100% !important; width: 100% !important; }
+            footer { padding: 8px 12px calc(8px + env(safe-area-inset-bottom)) !important; }
         }
     </style>
 </head>
 <body class="bg-[#f0f4f9] dark:bg-[#121624] text-slate-800 dark:text-slate-100 flex flex-col h-screen overflow-hidden transition-colors duration-300">
 
     <!-- Top Navigation Header -->
-    <header class="bg-white/80 dark:bg-[#1a2035]/80 backdrop-blur-md border-b border-slate-200/60 dark:border-slate-800/80 shrink-0 z-30 px-4 py-3 shadow-sm">
+    <header class="app-header bg-white/80 dark:bg-[#1a2035]/80 backdrop-blur-md border-b border-slate-200/60 dark:border-slate-800/80 shrink-0 z-30 px-4 py-3 shadow-sm">
         <div class="max-w-[1920px] mx-auto flex flex-wrap justify-between items-center gap-3">
             <div class="flex items-center gap-3">
                 <button id="backBtn" onclick="showDashboard()" class="hidden clay-btn bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-3.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 active:scale-95">
-                    <span>🏠</span> <span>대시보드로 돌아가기</span>
+                    <span>🏠</span> <span class="hidden sm:inline">대시보드로 돌아가기</span><span class="sm:hidden">목록</span>
                 </button>
                 <h1 id="pageTitle" onclick="showDashboard()" class="text-xl sm:text-2xl font-black tracking-tight cursor-pointer bg-clip-text text-transparent bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 drop-shadow-sm whitespace-nowrap">
                     🏠 스마트 해피홈 3D
@@ -159,7 +197,7 @@
             </div>
 
             <!-- Global Live Search & Controls -->
-            <div class="flex items-center gap-2.5 w-full sm:w-auto">
+            <div class="ctl-row flex items-center gap-2.5 w-full sm:w-auto">
                 <div class="relative flex-1 sm:w-64">
                     <input type="text" id="searchInput" oninput="handleSearch(this.value)" placeholder="통합 키워드 검색, 태그, 메모..." 
                            class="w-full bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-2 pr-9 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs font-medium transition shadow-inner">
@@ -201,7 +239,7 @@
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">스와이프로 공간 이동 / 메모 줄바꿈 연속 입력 & 구글 캘린더 연동</p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2">
+                <div class="detail-actions flex flex-wrap items-center gap-2">
                     <input type="text" id="spaceTagsInput" onchange="saveSpaceTags()" placeholder="공간 태그 (쉼표 구분: #거실,#가전)" 
                            class="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs w-48 sm:w-56 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium">
                     <button onclick="addNewCard()" class="clay-btn bg-indigo-600 text-white px-3 py-1.5 rounded-xl font-bold text-xs shadow hover:bg-indigo-700 active:scale-95">
@@ -271,6 +309,7 @@
         const PALETTE = ['#e0f2fe', '#fce7f3', '#dcfce7', '#fef3c7', '#f3e8ff', '#ffedd5', '#c7d2fe', '#fed7aa'];
         const esc = (t) => String(t || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const DB_NAME = 'SmartHappyHome3D_DB';
+        function isMobile() { return window.matchMedia('(max-width: 768px), (pointer: coarse) and (max-width: 900px)').matches; }
 
         // Dark Mode Setup
         function initTheme() {
@@ -339,7 +378,14 @@
             setupTouchSwipe();
 
             // Resize listener for window changes
-            window.addEventListener('resize', () => {
+            let wasMobile = isMobile();
+            window.addEventListener('resize', async () => {
+                if (isMobile() !== wasMobile) {
+                    wasMobile = isMobile();
+                    if (currentSpaceId) { const d = await getSpaceData(currentSpaceId); renderPhotoCards(d ? d.cards : []); }
+                    else renderDashboard();
+                    return;
+                }
                 if (currentSpaceId) {
                     const grid = document.getElementById('photoCardsGrid');
                     if (grid.classList.contains('no-scroll')) {
@@ -451,7 +497,7 @@
                                 ${highlightText(text, keyword)}
                             </span>
                             ${gcalBtn}
-                            <div class="opacity-0 group-hover/line:opacity-100 flex items-center gap-1 transition shrink-0">
+                            <div class="line-actions opacity-0 group-hover/line:opacity-100 flex items-center gap-1 transition shrink-0">
                                 <button onclick="editSingleMemoLine('${card.id}', ${lIdx})" title="이 행 수정" class="text-[10px] text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 px-1 py-0.5 rounded font-bold">✏️</button>
                                 <button onclick="deleteSingleMemoLine('${card.id}', ${lIdx})" title="이 행 삭제" class="text-[10px] text-rose-500 hover:text-rose-700 px-1 py-0.5 rounded font-bold">🗑</button>
                             </div>
@@ -464,7 +510,7 @@
                                 ${highlightText(line, keyword)}
                             </span>
                             ${gcalBtn}
-                            <div class="opacity-0 group-hover/line:opacity-100 flex items-center gap-1 transition shrink-0">
+                            <div class="line-actions opacity-0 group-hover/line:opacity-100 flex items-center gap-1 transition shrink-0">
                                 <button onclick="editSingleMemoLine('${card.id}', ${lIdx})" title="이 행 수정" class="text-[10px] text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 px-1 py-0.5 rounded font-bold">✏️</button>
                                 <button onclick="deleteSingleMemoLine('${card.id}', ${lIdx})" title="이 행 삭제" class="text-[10px] text-rose-500 hover:text-rose-700 px-1 py-0.5 rounded font-bold">🗑</button>
                             </div>
@@ -710,14 +756,14 @@
 
                     <div class="flex justify-between items-center text-xs font-bold text-slate-700 dark:text-slate-300 z-10 pt-1">
                         <span class="truncate max-w-[160px] text-[11px]">${spaceData && spaceData.tags ? esc(spaceData.tags) : '#공간태그'}</span>
-                        <button onclick="showDetail('${space.id}')" class="clay-btn bg-white/80 dark:bg-slate-800/80 text-indigo-600 dark:text-indigo-400 px-2.5 py-1 rounded-xl text-[11px] font-black group-hover:scale-105 transition">
+                        <button onclick="showDetail('${space.id}')" class="dash-more clay-btn bg-white/80 dark:bg-slate-800/80 text-indigo-600 dark:text-indigo-400 px-2.5 py-1 rounded-xl text-[11px] font-black group-hover:scale-105 transition">
                             상세 보기 →
                         </button>
                     </div>
                 `;
 
                 // Layout & Drag/Resize setup for desktop
-                if (!window.matchMedia('(max-width: 640px)').matches) {
+                if (!isMobile()) {
                     const savedLayout = spaceData ? spaceData.dashLayout : null;
                     const L = savedLayout || { x: gap + (index % cols) * (dw + gap), y: gap + Math.floor(index / cols) * (dh + gap), w: dw, h: dh };
                     Object.assign(cardEl.style, { left: L.x + 'px', top: L.y + 'px', width: L.w + 'px', height: L.h + 'px' });
@@ -779,7 +825,7 @@
             const dashView = document.getElementById('dashboardView');
             const cardElements = [...dashView.querySelectorAll(':scope > .drag-card')];
             const N = cardElements.length;
-            if (!N || window.matchMedia('(max-width: 640px)').matches) return;
+            if (!N || isMobile()) return;
 
             dashView.classList.add('arranging');
             dashView.classList.add('no-scroll');
@@ -916,6 +962,7 @@
 
         // Render Photo Cards with Enhanced Multi-line Memo Toolbar
         function renderPhotoCards(cards) {
+            const prevY = window.scrollY;
             const grid = document.getElementById('photoCardsGrid');
             grid.innerHTML = '';
 
@@ -952,23 +999,23 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1 min-h-0">
+                    <div class="card-body-grid grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1 min-h-0">
                         <!-- Photo Upload Area -->
                         <div class="photo-area relative bg-slate-100 dark:bg-slate-800/60 border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl overflow-hidden flex flex-col items-center justify-center group h-full min-h-[120px]">
                             ${card.image ? `
                                 <img src="${card.image}" class="w-full h-full object-contain p-1">
-                                <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition flex flex-col items-center justify-center gap-2 p-2">
-                                    <button onclick="triggerCameraInput('${card.id}')" class="clay-btn bg-indigo-600 text-white text-[10px] font-bold px-3 py-1.5 rounded-xl w-full">📷 카메라 촬영</button>
-                                    <button onclick="triggerFileInput('${card.id}')" class="clay-btn bg-white text-slate-800 text-[10px] font-bold px-3 py-1.5 rounded-xl w-full">📁 앨범 선택</button>
+                                <div class="photo-overlay absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition flex flex-col items-center justify-center gap-2 p-2">
+                                    <label for="cameraInput_${card.id}" class="clay-btn bg-indigo-600 text-white text-[10px] font-bold px-3 py-1.5 rounded-xl w-full inline-flex items-center justify-center cursor-pointer text-center">📷 카메라 촬영</label>
+                                    <label for="fileInput_${card.id}" class="clay-btn bg-white text-slate-800 text-[10px] font-bold px-3 py-1.5 rounded-xl w-full inline-flex items-center justify-center cursor-pointer text-center">📁 앨범 선택</label>
                                 </div>
                             ` : `
                                 <div class="flex flex-col items-center justify-center p-2 text-center gap-2">
-                                    <button onclick="triggerCameraInput('${card.id}')" class="clay-btn bg-indigo-600 text-white text-[10px] font-bold px-3 py-1.5 rounded-xl shadow">📷 촬영하기</button>
-                                    <button onclick="triggerFileInput('${card.id}')" class="clay-btn bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10px] font-bold px-3 py-1.5 rounded-xl">📁 사진 선택</button>
+                                    <label for="cameraInput_${card.id}" class="clay-btn bg-indigo-600 text-white text-[10px] font-bold px-3 py-1.5 rounded-xl shadow inline-flex items-center justify-center cursor-pointer text-center">📷 촬영하기</label>
+                                    <label for="fileInput_${card.id}" class="clay-btn bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10px] font-bold px-3 py-1.5 rounded-xl inline-flex items-center justify-center cursor-pointer text-center">📁 사진 선택</label>
                                 </div>
                             `}
-                            <input type="file" id="fileInput_${card.id}" accept="image/*" onchange="handleImageUpload(event, '${card.id}')" class="hidden">
-                            <input type="file" id="cameraInput_${card.id}" accept="image/*" capture="environment" onchange="handleImageUpload(event, '${card.id}')" class="hidden">
+                            <input type="file" id="fileInput_${card.id}" accept="image/*" onchange="handleImageUpload(event, '${card.id}')" class="vh-file">
+                            <input type="file" id="cameraInput_${card.id}" accept="image/*" capture="environment" onchange="handleImageUpload(event, '${card.id}')" class="vh-file">
                         </div>
 
                         <!-- Multi-line Continuous Memo & Calendar Toolbar Area -->
@@ -1015,8 +1062,8 @@
                         </div>
                         <div class="flex justify-between items-center">
                             <span class="text-[10px] font-extrabold text-slate-500">📎 첨부파일</span>
-                            <button onclick="triggerDocFileInput('${card.id}')" class="clay-btn text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-2 py-0.5 rounded-lg font-bold">+ 파일 추가</button>
-                            <input type="file" id="docFileInput_${card.id}" onchange="handleFileUpload(event, '${card.id}')" class="hidden">
+                            <label for="docFileInput_${card.id}" class="clay-btn text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-2 py-0.5 rounded-lg font-bold cursor-pointer">+ 파일 추가</label>
+                            <input type="file" id="docFileInput_${card.id}" onchange="handleFileUpload(event, '${card.id}')" class="vh-file">
                         </div>
                         <div class="flex flex-wrap gap-1 max-h-10 overflow-y-auto">
                             ${filesListHtml}
@@ -1027,7 +1074,7 @@
                 cardEl.dataset.id = card.id;
                 
                 // Drag & Resize positioning logic
-                if (!window.matchMedia('(max-width: 640px)').matches) {
+                if (!isMobile()) {
                     const L = card.layout || { x: gap + (index % cols) * (dw + gap), y: gap + Math.floor(index / cols) * (dh + gap), w: dw, h: dh };
                     Object.assign(cardEl.style, { left: L.x + 'px', top: L.y + 'px', width: L.w + 'px', height: L.h + 'px' });
                     
@@ -1045,6 +1092,7 @@
 
                 grid.appendChild(cardEl);
             });
+            if (isMobile()) window.scrollTo(0, prevY);
         }
 
         async function updateCardTags(cardId, newTags) {
@@ -1127,32 +1175,23 @@
 
         // Mobile Touch Swipe Gesture Support
         function setupTouchSwipe() {
-            let touchStartX = 0;
-            let touchEndX = 0;
+            let sx = 0, sy = 0, ignore = false;
             const detailView = document.getElementById('detailView');
-
             detailView.addEventListener('touchstart', e => {
-                touchStartX = e.changedTouches[0].screenX;
+                const t = e.changedTouches[0];
+                sx = t.clientX; sy = t.clientY;
+                ignore = !!e.target.closest('input, textarea, #tagCloudBar, .card-max');
             }, { passive: true });
-
             detailView.addEventListener('touchend', e => {
-                touchEndX = e.changedTouches[0].screenX;
-                handleSwipeGesture();
+                if (ignore) return;
+                const t = e.changedTouches[0];
+                const dx = t.clientX - sx, dy = t.clientY - sy;
+                if (Math.abs(dx) < 90 || Math.abs(dx) < Math.abs(dy) * 2) return;
+                const i = SPACES.findIndex(sp => sp.id === currentSpaceId);
+                if (i === -1) return;
+                if (dx < 0 && i < SPACES.length - 1) showDetail(SPACES[i + 1].id);
+                else if (dx > 0 && i > 0) showDetail(SPACES[i - 1].id);
             }, { passive: true });
-
-            function handleSwipeGesture() {
-                const diffX = touchEndX - touchStartX;
-                if (Math.abs(diffX) < 70) return;
-
-                const currentIdx = SPACES.findIndex(s => s.id === currentSpaceId);
-                if (currentIdx === -1) return;
-
-                if (diffX < 0 && currentIdx < SPACES.length - 1) {
-                    showDetail(SPACES[currentIdx + 1].id);
-                } else if (diffX > 0 && currentIdx > 0) {
-                    showDetail(SPACES[currentIdx - 1].id);
-                }
-            }
         }
 
         /**
@@ -1163,7 +1202,7 @@
             const grid = document.getElementById('photoCardsGrid');
             const cardElements = [...grid.querySelectorAll(':scope > .drag-card')];
             const N = cardElements.length;
-            if (!N || window.matchMedia('(max-width: 640px)').matches) return;
+            if (!N || isMobile()) return;
 
             grid.classList.add('arranging');
             grid.classList.add('no-scroll');
@@ -1391,20 +1430,41 @@
         function triggerCameraInput(id) { document.getElementById(`cameraInput_${id}`).click(); }
         function triggerDocFileInput(id) { document.getElementById(`docFileInput_${id}`).click(); }
 
-        function handleImageUpload(e, cardId) {
-            const file = e.target.files[0];
+        function compressImage(file, maxSide = 1600, quality = 0.82) {
+            return new Promise((resolve) => {
+                const fallback = () => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => resolve(null); r.readAsDataURL(file); };
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => {
+                    try {
+                        const sc = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+                        const c = document.createElement('canvas');
+                        c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+                        const ctx = c.getContext('2d');
+                        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+                        ctx.drawImage(img, 0, 0, c.width, c.height);
+                        const out = c.toDataURL('image/jpeg', quality);
+                        URL.revokeObjectURL(url); resolve(out);
+                    } catch (err) { URL.revokeObjectURL(url); fallback(); }
+                };
+                img.onerror = () => { URL.revokeObjectURL(url); fallback(); };
+                img.src = url;
+            });
+        }
+
+        async function handleImageUpload(e, cardId) {
+            const input = e.target, file = input.files[0];
             if (!file) return;
-            const reader = new FileReader();
-            reader.onload = async (event) => {
-                const spaceData = await getSpaceData(currentSpaceId);
-                const card = spaceData && spaceData.cards.find(c => c.id === cardId);
-                if (card) {
-                    card.image = event.target.result;
-                    await saveSpaceDataToDB(spaceData);
-                    renderPhotoCards(spaceData.cards);
-                }
-            };
-            reader.readAsDataURL(file);
+            const data = await compressImage(file);
+            input.value = '';
+            if (!data) { alert('사진을 불러오지 못했습니다. 다시 시도해 주세요.'); return; }
+            const spaceData = await getSpaceData(currentSpaceId);
+            const card = spaceData && spaceData.cards.find(c => c.id === cardId);
+            if (!card) return;
+            card.image = data;
+            const ok = await saveSpaceDataToDB(spaceData);
+            if (!ok) alert('저장에 실패했습니다. 백업 후 불필요한 사진을 삭제해 주세요.');
+            renderPhotoCards(spaceData.cards);
         }
 
         function handleFileUpload(e, cardId) {
